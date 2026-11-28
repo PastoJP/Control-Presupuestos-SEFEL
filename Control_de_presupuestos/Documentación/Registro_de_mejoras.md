@@ -130,3 +130,89 @@ el módulo de Análisis de Precios Unitarios (APU).
 
 Los cambios locales de sefel.db no se incluyen en el commit,
 para evitar incorporar los registros ficticios de las pruebas.
+
+---
+
+## Mejora N.º 04 - Implementación del análisis de precios unitarios (APU)
+
+**Fecha:** 28/11/2026
+
+**Versión base:** 2.0
+
+### Objetivo
+
+Implementar un módulo de análisis de precios unitarios que permita
+asociar recursos a las partidas, establecer sus cantidades y calcular
+automáticamente los costos unitarios directos.
+
+### Descripción del cambio
+
+- Creación de la tabla apu_detalle en SQLite.
+- Integración del maestro de recursos y el maestro de partidas.
+- Incorporación de recursos a las partidas.
+- Edición de cantidades de recursos asociados.
+- Eliminación de asociaciones sin afectar los catálogos originales.
+- Cálculo automático de subtotales y costos unitarios directos.
+- Actualización de costos según los precios del maestro de recursos.
+- Validación de cantidades y prevención de asociaciones duplicadas.
+- Control de recursos y partidas inactivas.
+- Diferenciación de permisos entre Administración y Gerencia.
+- Integración del módulo APU en el menú lateral.
+
+### Archivos modificados
+
+- database.py
+- sefel.db (base de datos local)
+- main_view.py
+- resources_view.py
+- partidas_view.py
+- budget_view.py
+- expenses_view.py
+- compare_view.py
+
+### Archivos creados
+
+- apu_view.py
+
+### Justificación
+
+La implementación del APU permite centralizar el cálculo de costos
+de las actividades constructivas, utilizando los recursos registrados
+previamente y reduciendo la necesidad de realizar cálculos manuales.
+
+Además, establece una base para la posterior elaboración de
+presupuestos mediante partidas y costos unitarios.
+
+### Pruebas realizadas
+
+| Tipo de prueba | Ejecutadas | Satisfactorias |
+|---|---:|---:|
+| Base de datos | 17 | 17 |
+| Funcionales | 7 | 7 |
+| Validación de cantidades | 6 | 6 |
+| Validación de operaciones | 6 | 6 |
+| Control de estados | 5 | 5 |
+| Permisos de Gerencia | 8 | 8 |
+| Navegación | 12 | 12 |
+| Cierre de sesión | 6 | 6 |
+| Regresión | 10 | 10 |
+| Comprobaciones finales | 2 | 2 |
+| **Total** | **79** | **79** |
+
+### Resultado obtenido
+
+Se implementó un módulo funcional de análisis de precios unitarios,
+integrado con los maestros de recursos y partidas.
+
+Se ejecutaron 79 casos de prueba manuales, obteniendo resultados
+satisfactorios en todos ellos, sin defectos reportados durante
+su ejecución.
+
+### Alcance actual
+
+El módulo calcula costos unitarios directos utilizando los precios
+vigentes del maestro de recursos. No incorpora todavía gastos
+generales, utilidad, impuestos ni conservación histórica de precios
+en los presupuestos.
+
+**Estado:** Completado.

@@ -133,6 +133,7 @@ class MainView:
             ("Obras", None),
             ("Recursos", self.ir_recursos),
             ("Partidas", self.ir_partidas),
+            ("APU", self.ir_apu),
             ("Presupuestos", self.ir_presupuestos),
             ("Gastos", self.ir_gastos),
             ("Comparar costos", self.ir_comparacion)
@@ -602,3 +603,27 @@ class MainView:
         # para permitir el ingreso de otro usuario.
 
         LoginView(self.ventana)
+
+    # ==================================================
+    # NAVEGACIÓN AL MÓDULO APU
+    # ==================================================
+
+    def ir_apu(self):
+
+        # Importamos APUView dentro del método para
+        # evitar importaciones circulares entre módulos.
+
+        from .apu_view import APUView
+
+        # Abre el módulo de análisis de precios unitarios
+        # utilizando la misma ventana de la aplicación.
+        #
+        # Conservamos el usuario y su rol original
+        # para mantener los permisos de Administración
+        # o Gerencia durante la navegación.
+
+        APUView(
+            self.ventana,
+            self.usuario,
+            self.rol
+        )

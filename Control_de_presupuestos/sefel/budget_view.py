@@ -122,6 +122,7 @@ class BudgetView:
             ("Obras", self.ir_obras),
             ("Recursos", self.ir_recursos),
             ("Partidas", self.ir_partidas),
+            ("APU", self.ir_apu),
             ("Presupuestos", None),
             ("Gastos", self.ir_gastos),
             ("Comparar costos", self.ir_comparacion)
@@ -644,3 +645,27 @@ class BudgetView:
         # permitiendo ingresar nuevamente con otro usuario.
 
         LoginView(self.ventana)
+
+    # ==================================================
+    # NAVEGACIÓN AL MÓDULO APU
+    # ==================================================
+
+    def ir_apu(self):
+
+        # Importamos APUView dentro del método para
+        # evitar importaciones circulares entre módulos.
+
+        from .apu_view import APUView
+
+        # Abre el módulo de análisis de precios unitarios
+        # utilizando la misma ventana de la aplicación.
+        #
+        # Conservamos el usuario y su rol original
+        # para mantener los permisos de Administración
+        # o Gerencia durante la navegación.
+
+        APUView(
+            self.ventana,
+            self.usuario,
+            self.rol
+        )

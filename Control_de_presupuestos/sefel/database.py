@@ -3,7 +3,7 @@ import os
 import hashlib
 import secrets
 import hmac
-
+import math
 
 def obtener_ruta_base_datos():
     return os.path.join(
@@ -349,6 +349,46 @@ def crear_base_datos():
             activo INTEGER NOT NULL DEFAULT 1 CHECK (
                 activo IN (0, 1)
             )
+        )
+    """)
+
+    # ======================================================
+    # ANÁLISIS DE PRECIOS UNITARIOS (APU)
+    # ======================================================
+
+    # Esta tabla relaciona las partidas constructivas
+    # con los recursos necesarios para ejecutarlas.
+    #
+    # Permite indicar la cantidad de cada recurso
+    # requerido para completar una unidad de partida.
+    #
+    # IF NOT EXISTS evita volver a crear la tabla
+    # si ya existe, conservando los datos almacenados.
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS apu_detalle (
+
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+
+            partida_id INTEGER NOT NULL,
+
+            recurso_id INTEGER NOT NULL,
+
+            cantidad REAL NOT NULL CHECK (
+                typeof(cantidad) IN ('real', 'integer')
+                AND cantidad > 0
+                AND cantidad <= 1.7976931348623157e308
+            ),
+
+            UNIQUE (partida_id, recurso_id),
+
+            FOREIGN KEY (partida_id)
+                REFERENCES partidas(id)
+                ON DELETE RESTRICT,
+
+            FOREIGN KEY (recurso_id)
+                REFERENCES recursos(id)
+                ON DELETE RESTRICT
         )
     """)
 
@@ -1151,3 +1191,404 @@ def buscar_partidas(texto):
 
     finally:
         conexion.close()
+
+# ==========================================================
+# ANÁLISIS DE PRECIOS UNITARIOS (APU)
+# ==========================================================
+
+# Estas funciones permiten relacionar las partidas
+# constructivas con los recursos necesarios para ejecutarlas.
+#
+# También permiten calcular automáticamente el costo
+# unitario de cada partida utilizando los precios
+# registrados en el maestro de recursos.
+
+
+def obtener_partidas_activas():
+    """
+    Consulta únicamente las partidas que se encuentran
+    activas y disponibles para elaborar un APU.
+    """
+
+    # Abre una conexión con la base de datos SQLite.
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # SELECT recupera los datos necesarios para
+        # identificar cada partida en la interfaz gráfica.
+        #
+        # WHERE activo = 1 excluye las partidas desactivadas.
+        #
+        # ORDER BY organiza los resultados alfabéticamente.
+
+        cursor.execute("""
+            SELECT
+                id,
+                codigo,
+                nombre,
+                unidad
+            FROM partidas
+            WHERE activo = 1
+            ORDER BY nombre ASC
+        """)
+
+        # Devuelve todas las partidas encontradas
+        # mediante una lista de tuplas.
+
+        return cursor.fetchall()
+
+    finally:
+
+        # Cierra la conexión incluso si ocurre un error.
+
+        conexion.close()
+
+
+def obtener_recursos_activos():
+    """
+    Consulta los recursos activos que pueden incorporarse
+    en el análisis de precios unitarios de una partida.
+    """
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # Recupera la información necesaria para identificar
+        # el recurso y calcular su costo dentro del APU.
+        #
+        # El precio unitario se obtiene directamente del
+        # maestro de recursos para evitar duplicar datos.
+        #
+        # WHERE activo = 1 impide mostrar recursos
+        # desactivados entre las opciones disponibles.
+
+        cursor.execute("""
+            SELECT
+                id,
+                codigo,
+                nombre,
+                categoria,
+                unidad,
+                precio_unitario
+            FROM recursos
+            WHERE activo = 1
+            ORDER BY nombre ASC
+        """)
+
+        return cursor.fetchall()
+
+    finally:
+
+        conexion.close()
+
+def agregar_recurso_apu(partida_id, recurso_id, cantidad):
+    """
+    Asocia un recurso activo a una partida activa,
+    indicando la cantidad necesaria para ejecutar
+    una unidad de dicha partida.
+    """
+
+    # Convierte la cantidad ingresada a un número decimal.
+    # Esto permite utilizar cantidades como 0.5, 1.25 o 7.
+
+    try:
+        cantidad = float(cantidad)
+
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+    # Comprueba que la cantidad sea mayor que cero
+    # y que corresponda a un número finito.
+
+    if not math.isfinite(cantidad) or cantidad <= 0:
+        return False
+
+    # Abre la conexión con la base de datos SQLite.
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # INSERT INTO registra la relación entre
+        # una partida y un recurso.
+        #
+        # SELECT obtiene los identificadores desde
+        # sus respectivas tablas.
+        #
+        # WHERE comprueba que ambos registros existan
+        # y se encuentren activos antes de asociarlos.
+        #
+        # Los parámetros ? evitan concatenar directamente
+        # los datos dentro de la instrucción SQL.
+
+        cursor.execute("""
+            INSERT INTO apu_detalle (
+                partida_id,
+                recurso_id,
+                cantidad
+            )
+            SELECT p.id, r.id, ?
+            FROM partidas p
+            CROSS JOIN recursos r
+            WHERE p.id = ?
+              AND r.id = ?
+              AND p.activo = 1
+              AND r.activo = 1
+        """, (
+            cantidad,
+            partida_id,
+            recurso_id
+        ))
+
+        # Guarda los cambios realizados.
+
+        conexion.commit()
+
+        # Devuelve True si se agregó un registro.
+        # Si la partida o el recurso están inactivos
+        # o no existen, devuelve False.
+
+        return cursor.rowcount > 0
+
+    except sqlite3.IntegrityError:
+
+        # Controla errores de integridad, como intentar
+        # agregar dos veces el mismo recurso a una partida.
+
+        conexion.rollback()
+        return False
+
+    finally:
+
+        # Cierra la conexión incluso si ocurre un error.
+
+        conexion.close()
+
+def actualizar_cantidad_apu(detalle_id, cantidad):
+    """
+    Modifica la cantidad de un recurso que ya se
+    encuentra asociado a una partida.
+    """
+
+    # Convierte la cantidad a un número decimal
+    # y controla posibles errores de conversión.
+
+    try:
+        cantidad = float(cantidad)
+
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+    # Rechaza cantidades negativas, iguales a cero
+    # o que no correspondan a números finitos.
+
+    if not math.isfinite(cantidad) or cantidad <= 0:
+        return False
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # UPDATE modifica únicamente la cantidad
+        # del registro seleccionado.
+        #
+        # WHERE id = ? evita modificar los demás
+        # recursos asociados al APU.
+        #
+        # EXISTS comprueba que la partida y el recurso
+        # relacionados continúen activos.
+
+        cursor.execute("""
+            UPDATE apu_detalle
+            SET cantidad = ?
+            WHERE id = ?
+
+            AND EXISTS (
+                SELECT 1
+                FROM partidas
+                WHERE partidas.id = apu_detalle.partida_id
+                  AND partidas.activo = 1
+            )
+
+            AND EXISTS (
+                SELECT 1
+                FROM recursos
+                WHERE recursos.id = apu_detalle.recurso_id
+                  AND recursos.activo = 1
+            )
+        """, (
+            cantidad,
+            detalle_id
+        ))
+
+        # Guarda la nueva cantidad en SQLite.
+
+        conexion.commit()
+
+        # Comprueba que se haya actualizado un registro.
+
+        return cursor.rowcount > 0
+
+    except sqlite3.IntegrityError:
+
+        conexion.rollback()
+        return False
+
+    finally:
+
+        conexion.close()
+
+def eliminar_recurso_apu(detalle_id):
+    """
+    Elimina la asociación entre un recurso y una partida,
+    sin eliminar los registros de sus respectivos catálogos.
+    """
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # DELETE FROM elimina un registro de apu_detalle.
+        #
+        # WHERE id = ? limita la eliminación al recurso
+        # asociado que fue seleccionado.
+        #
+        # Esta operación no elimina el recurso del maestro
+        # de recursos ni la partida del maestro de partidas.
+
+        cursor.execute("""
+            DELETE FROM apu_detalle
+            WHERE id = ?
+        """, (detalle_id,))
+
+        # Guarda permanentemente la eliminación
+        # de la asociación.
+
+        conexion.commit()
+
+        # Devuelve True si se eliminó un registro.
+        # Devuelve False si el identificador no existe.
+
+        return cursor.rowcount > 0
+
+    except sqlite3.IntegrityError:
+
+        conexion.rollback()
+        return False
+
+    finally:
+
+        conexion.close()
+
+def obtener_detalle_apu(partida_id):
+    """
+    Consulta todos los recursos asociados a una partida,
+    incluyendo sus cantidades, precios y subtotales.
+    """
+
+    # Abre una conexión con la base de datos SQLite.
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # INNER JOIN relaciona la tabla apu_detalle
+        # con el maestro de recursos mediante recurso_id.
+        #
+        # Esto permite recuperar el nombre, código,
+        # categoría, unidad y precio de cada recurso
+        # sin duplicar información en la tabla del APU.
+        #
+        # El subtotal se calcula multiplicando la
+        # cantidad requerida por el precio unitario.
+        #
+        # WHERE limita la consulta a la partida seleccionada.
+
+        cursor.execute("""
+            SELECT
+                a.id,
+                r.id,
+                r.codigo,
+                r.nombre,
+                r.categoria,
+                r.unidad,
+                a.cantidad,
+                r.precio_unitario,
+                a.cantidad * r.precio_unitario AS subtotal,
+                r.activo
+            FROM apu_detalle a
+            INNER JOIN recursos r
+                ON a.recurso_id = r.id
+            WHERE a.partida_id = ?
+            ORDER BY r.nombre ASC
+        """, (partida_id,))
+
+        # Devuelve todos los recursos asociados
+        # mediante una lista de tuplas.
+        #
+        # Estos datos serán utilizados posteriormente
+        # para completar la tabla de la interfaz gráfica.
+
+        return cursor.fetchall()
+
+    finally:
+
+        # Cierra la conexión incluso si ocurre un error.
+
+        conexion.close()
+
+def obtener_total_apu(partida_id):
+    """
+    Calcula el costo unitario directo de una partida
+    sumando los subtotales de sus recursos asociados.
+    """
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # SUM permite sumar los subtotales calculados
+        # para todos los recursos de la partida.
+        #
+        # Cada subtotal corresponde a la multiplicación
+        # de la cantidad por el precio unitario.
+        #
+        # COALESCE devuelve cero cuando la partida
+        # todavía no tiene recursos asociados.
+        #
+        # INNER JOIN permite obtener los precios
+        # directamente desde el maestro de recursos.
+
+        cursor.execute("""
+            SELECT COALESCE(
+                SUM(a.cantidad * r.precio_unitario),
+                0
+            )
+            FROM apu_detalle a
+            INNER JOIN recursos r
+                ON a.recurso_id = r.id
+            WHERE a.partida_id = ?
+        """, (partida_id,))
+
+        # fetchone recupera el resultado de la consulta.
+        # La posición [0] obtiene el valor numérico
+        # correspondiente al costo total calculado.
+
+        total = cursor.fetchone()[0]
+
+        return total
+
+    finally:
+
+        # Libera la conexión con la base de datos.
+
+        conexion.close()
+
