@@ -392,6 +392,92 @@ def crear_base_datos():
         )
     """)
 
+    # ======================================================
+    # AMPLIACIÓN DEL MÓDULO DE PRESUPUESTOS
+    # ======================================================
+
+    # Consulta la estructura actual de la tabla presupuestos.
+    # PRAGMA table_info permite conocer las columnas que
+    # existen actualmente en una tabla de SQLite.
+
+    cursor.execute("PRAGMA table_info(presupuestos)")
+
+    # Almacena los nombres de las columnas existentes.
+    # Se utiliza esta información para evitar agregar
+    # una columna que ya fue creada anteriormente.
+
+    columnas_presupuestos = [
+        columna[1]
+        for columna in cursor.fetchall()
+    ]
+
+    # Relaciona el presupuesto con una partida del catálogo.
+    # Los registros anteriores conservarán un valor NULL,
+    # ya que fueron ingresados manualmente.
+
+    if "partida_id" not in columnas_presupuestos:
+        cursor.execute("""
+            ALTER TABLE presupuestos
+            ADD COLUMN partida_id INTEGER
+            REFERENCES partidas(id)
+            ON DELETE RESTRICT
+        """)
+
+    # Conserva el código de la partida utilizado
+    # al momento de registrar el presupuesto.
+
+    if "codigo_partida" not in columnas_presupuestos:
+        cursor.execute("""
+            ALTER TABLE presupuestos
+            ADD COLUMN codigo_partida TEXT
+        """)
+
+    # Almacena la unidad de medida original de la partida.
+    # Esto permite conservarla aunque posteriormente
+    # se modifique en el maestro de partidas.
+
+    if "unidad" not in columnas_presupuestos:
+        cursor.execute("""
+            ALTER TABLE presupuestos
+            ADD COLUMN unidad TEXT
+        """)
+
+    # Almacena la cantidad de obra presupuestada.
+    # CHECK impide registrar cantidades negativas,
+    # iguales a cero o valores infinitos.
+    # NULL permite conservar los registros anteriores.
+
+    if "cantidad" not in columnas_presupuestos:
+        cursor.execute("""
+            ALTER TABLE presupuestos
+            ADD COLUMN cantidad REAL CHECK (
+                cantidad IS NULL OR (
+                    typeof(cantidad) IN ('real', 'integer')
+                    AND cantidad > 0
+                    AND cantidad <= 1.7976931348623157e308
+                )
+            )
+        """)
+
+    # Conserva el costo unitario obtenido desde el APU
+    # al momento de registrar el presupuesto.
+    #
+    # Se almacena de forma independiente para evitar
+    # que los cambios futuros de precios en Recursos
+    # modifiquen los presupuestos ya registrados.
+
+    if "precio_unitario" not in columnas_presupuestos:
+        cursor.execute("""
+            ALTER TABLE presupuestos
+            ADD COLUMN precio_unitario REAL CHECK (
+                precio_unitario IS NULL OR (
+                    typeof(precio_unitario) IN ('real', 'integer')
+                    AND precio_unitario >= 0
+                    AND precio_unitario <= 1.7976931348623157e308
+                )
+            )
+        """)
+
     conexion.commit()
     conexion.close()
 
@@ -1592,3 +1678,416 @@ def obtener_total_apu(partida_id):
 
         conexion.close()
 
+# ======================================================
+# GESTIÓN DE PRESUPUESTOS MEDIANTE APU
+# ======================================================
+
+def obtener_partidas_presupuestables():
+
+    # Establece una conexión con SQLite para consultar
+    # las partidas y sus recursos asociados.
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # Consulta las partidas activas que poseen
+        # recursos asociados mediante la tabla apu_detalle.
+        #
+        # INNER JOIN permite relacionar las partidas
+        # con sus recursos utilizando los identificadores.
+        #
+        # SUM calcula el costo unitario directo sumando
+        # los subtotales de todos los recursos asociados.
+
+        cursor.execute("""
+            SELECT
+                p.id,
+                p.codigo,
+                p.nombre,
+                p.unidad,
+                SUM(a.cantidad * r.precio_unitario)
+                    AS costo_unitario
+
+            FROM partidas p
+
+            INNER JOIN apu_detalle a
+                ON p.id = a.partida_id
+
+            INNER JOIN recursos r
+                ON a.recurso_id = r.id
+
+            WHERE p.activo = 1
+
+            GROUP BY
+                p.id,
+                p.codigo,
+                p.nombre,
+                p.unidad
+
+            HAVING MIN(r.activo) = 1
+
+            ORDER BY p.nombre ASC
+        """)
+
+        # Recupera los resultados de la consulta.
+        #
+        # Cada registro contiene el identificador,
+        # código, nombre, unidad y costo unitario
+        # de una partida disponible.
+
+        partidas = cursor.fetchall()
+
+        # Almacena únicamente las partidas cuyo costo
+        # corresponde a un número finito y no negativo.
+        #
+        # Esto evita utilizar resultados inválidos
+        # en los cálculos de presupuestos.
+
+        partidas_validas = []
+
+        for partida in partidas:
+
+            costo_unitario = partida[4]
+
+            if (
+                costo_unitario is not None
+                and math.isfinite(costo_unitario)
+                and costo_unitario >= 0
+            ):
+                partidas_validas.append(partida)
+
+        return partidas_validas
+
+    finally:
+
+        # Cierra la conexión incluso si ocurre un error,
+        # evitando mantener recursos de SQLite abiertos.
+
+        conexion.close()
+
+# ======================================================
+# REGISTRO DE PRESUPUESTOS MEDIANTE APU
+# ======================================================
+
+def agregar_presupuesto_apu(obra_id, partida_id, cantidad):
+
+    # Convierte la cantidad recibida en un número decimal.
+    # Esto permite presupuestar cantidades enteras
+    # y cantidades fraccionarias, como 2.5 m3.
+
+    try:
+
+        cantidad = float(cantidad)
+
+    except (ValueError, TypeError, OverflowError):
+
+        return False
+
+    # Comprueba que la cantidad sea positiva y finita.
+    # Evita registrar cantidades negativas, cero,
+    # valores infinitos o valores indefinidos.
+
+    if not math.isfinite(cantidad) or cantidad <= 0:
+
+        return False
+
+    # Establece una conexión con la base de datos.
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # Inicia una transacción de escritura.
+        # Esto evita que otra conexión modifique los
+        # precios mientras calculamos y guardamos
+        # el presupuesto.
+
+        cursor.execute("BEGIN IMMEDIATE")
+
+        # Comprueba que la obra seleccionada exista
+        # antes de registrar un presupuesto asociado.
+
+        cursor.execute("""
+            SELECT id
+            FROM obras
+            WHERE id = ?
+        """, (obra_id,))
+
+        if cursor.fetchone() is None:
+
+            conexion.rollback()
+            return False
+
+        # Recupera los datos de la partida y calcula
+        # su costo unitario utilizando los precios
+        # vigentes del maestro de recursos.
+        #
+        # Solo permite partidas activas que tengan
+        # recursos asociados y que todos estén activos.
+
+        cursor.execute("""
+            SELECT
+                p.codigo,
+                p.nombre,
+                p.unidad,
+                SUM(a.cantidad * r.precio_unitario)
+
+            FROM partidas p
+
+            INNER JOIN apu_detalle a
+                ON p.id = a.partida_id
+
+            INNER JOIN recursos r
+                ON a.recurso_id = r.id
+
+            WHERE p.id = ?
+                AND p.activo = 1
+
+            GROUP BY
+                p.id,
+                p.codigo,
+                p.nombre,
+                p.unidad
+
+            HAVING MIN(r.activo) = 1
+
+        """, (partida_id,))
+
+        partida = cursor.fetchone()
+
+        # Si no existe una partida válida, cancela
+        # la operación sin modificar la base de datos.
+
+        if partida is None:
+
+            conexion.rollback()
+            return False
+
+        # Separa los datos recuperados de la consulta
+        # para utilizarlos durante el registro.
+
+        codigo = partida[0]
+        nombre = partida[1]
+        unidad = partida[2]
+        precio_unitario = partida[3]
+
+        # Verifica que el costo unitario obtenido
+        # desde el APU sea válido.
+
+        if (
+            precio_unitario is None
+            or not math.isfinite(precio_unitario)
+            or precio_unitario < 0
+        ):
+
+            conexion.rollback()
+            return False
+
+        # Calcula automáticamente el monto total
+        # de la partida presupuestada.
+
+        monto = cantidad * precio_unitario
+
+        # Comprueba que el resultado de la multiplicación
+        # sea válido y no produzca un valor infinito.
+
+        if not math.isfinite(monto):
+
+            conexion.rollback()
+            return False
+
+        # Registra el presupuesto conservando los
+        # campos originales y los nuevos campos.
+        #
+        # El nombre y monto mantienen la compatibilidad
+        # con Gastos y Comparar costos.
+        #
+        # El precio unitario se guarda como un valor
+        # histórico independiente del precio actual
+        # del maestro de recursos.
+
+        cursor.execute("""
+            INSERT INTO presupuestos (
+                obra_id,
+                partida,
+                monto,
+                partida_id,
+                codigo_partida,
+                unidad,
+                cantidad,
+                precio_unitario
+            )
+
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+
+        """, (
+            obra_id,
+            nombre,
+            monto,
+            partida_id,
+            codigo,
+            unidad,
+            cantidad,
+            precio_unitario
+        ))
+
+        # Confirma los cambios realizados en SQLite
+        # y devuelve True para indicar que el
+        # presupuesto fue registrado correctamente.
+
+        conexion.commit()
+
+        return True
+
+    except sqlite3.IntegrityError:
+
+        # Cancela la operación si se incumple alguna
+        # restricción de integridad de la base de datos.
+
+        conexion.rollback()
+
+        return False
+
+    finally:
+
+        # Cierra la conexión al finalizar la operación,
+        # independientemente de su resultado.
+
+        conexion.close()
+
+# ======================================================
+# CONSULTA DE PRESUPUESTOS DETALLADOS
+# ======================================================
+
+def obtener_presupuestos_detallados(obra_id=None):
+
+    # Establece una conexión con SQLite para consultar
+    # los presupuestos almacenados en la base de datos.
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # Define la consulta principal de presupuestos.
+        #
+        # INNER JOIN permite obtener el nombre de la obra
+        # utilizando el identificador almacenado en
+        # la tabla presupuestos.
+        #
+        # También recuperamos los nuevos campos asociados
+        # al APU, incluyendo el precio unitario histórico.
+
+        consulta = """
+            SELECT
+                p.id,
+                p.obra_id,
+                o.nombre,
+                p.partida_id,
+                p.codigo_partida,
+                p.partida,
+                p.unidad,
+                p.cantidad,
+                p.precio_unitario,
+                p.monto
+
+            FROM presupuestos p
+
+            INNER JOIN obras o
+                ON p.obra_id = o.id
+        """
+
+        # Si se proporciona el identificador de una obra,
+        # la consulta devuelve únicamente los presupuestos
+        # asociados a esa obra.
+        #
+        # Si no se proporciona un identificador, devuelve
+        # todos los presupuestos registrados.
+
+        if obra_id is not None:
+
+            consulta += """
+                WHERE p.obra_id = ?
+                ORDER BY p.id DESC
+            """
+
+            cursor.execute(consulta, (obra_id,))
+
+        else:
+
+            consulta += """
+                ORDER BY p.id DESC
+            """
+
+            cursor.execute(consulta)
+
+        # Recupera todos los registros encontrados.
+        #
+        # Los presupuestos antiguos conservarán None
+        # en los campos que no existían anteriormente.
+        #
+        # Los presupuestos nuevos incluirán los datos
+        # completos de la partida y su costo histórico.
+
+        return cursor.fetchall()
+
+    finally:
+
+        # Cierra la conexión al finalizar la consulta,
+        # incluso si ocurre un error durante su ejecución.
+
+        conexion.close()
+
+# ======================================================
+# CÁLCULO DEL TOTAL PRESUPUESTADO POR OBRA
+# ======================================================
+
+def obtener_total_presupuesto_obra(obra_id):
+
+    # Establece una conexión con SQLite para consultar
+    # los presupuestos asociados a una obra determinada.
+
+    conexion = obtener_conexion()
+    cursor = conexion.cursor()
+
+    try:
+
+        # SUM permite sumar todos los montos almacenados
+        # en la tabla presupuestos.
+        #
+        # WHERE limita la consulta a la obra seleccionada,
+        # evitando sumar presupuestos de otras obras.
+        #
+        # COALESCE devuelve cero cuando la obra todavía
+        # no tiene presupuestos registrados.
+        #
+        # Utilizamos el campo monto porque contiene
+        # tanto los presupuestos anteriores como los
+        # nuevos presupuestos generados mediante APU.
+
+        cursor.execute("""
+            SELECT COALESCE(SUM(monto), 0)
+            FROM presupuestos
+            WHERE obra_id = ?
+        """, (obra_id,))
+
+        # Recupera el resultado de la consulta.
+        # fetchone obtiene una fila y [0] recupera
+        # el valor total calculado por SQLite.
+
+        total = cursor.fetchone()[0]
+
+        # Devuelve el monto total para utilizarlo
+        # posteriormente en la interfaz gráfica.
+
+        return total
+
+    finally:
+
+        # Cierra la conexión al finalizar la consulta,
+        # incluso si ocurre un error.
+
+        conexion.close()

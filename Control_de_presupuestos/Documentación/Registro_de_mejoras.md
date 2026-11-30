@@ -216,3 +216,47 @@ generales, utilidad, impuestos ni conservación histórica de precios
 en los presupuestos.
 
 **Estado:** Completado.
+
+---
+
+## Mejora N.º 05 - Implementación de presupuestos mediante APU
+
+**Fecha:** 29/11/2026
+
+**Versión base:** 2.0
+
+### Objetivo
+
+Integrar el módulo de presupuestos con el maestro de partidas y el análisis de precios unitarios, permitiendo calcular automáticamente los costos presupuestados de cada obra.
+
+### Cambios realizados
+
+- Ampliación de la tabla de presupuestos en SQLite.
+- Conservación de los presupuestos registrados anteriormente.
+- Integración de partidas con APU válido.
+- Cálculo automático del monto presupuestado.
+- Almacenamiento del precio unitario histórico.
+- Validación de cantidades y montos.
+- Confirmación previa al registro.
+- Incorporación de una tabla detallada de presupuestos.
+- Filtrado de presupuestos por obra.
+- Visualización del total presupuestado.
+- Restricción del registro de presupuestos al perfil de Administración.
+
+### Archivos modificados
+
+- `sefel/database.py`
+- `sefel/budget_view.py`
+- `sefel.db` (actualización local de su estructura).
+
+### Justificación
+
+La implementación permite reducir los errores de cálculo e ingreso manual de información, centralizando los costos mediante el análisis de precios unitarios y conservando los valores históricos de cada presupuesto.
+
+### Observaciones
+
+Queda pendiente consolidar la comprobación de los precios históricos frente a modificaciones posteriores del APU. El módulo de comparación de costos continúa relacionando los registros mediante el nombre de la partida.
+
+### Estado
+
+Completado funcionalmente.
