@@ -417,3 +417,18 @@ Se implementó la apertura del módulo de comparación de costos mediante doble 
 
 **Evidencia:**  
 Captura correspondiente al caso de prueba CP-020.
+
+
+## DEF-012 - La opción Ver costos no funciona
+
+**Incidencia durante la implementación:**
+
+Durante la comprobación de los servicios Django se intentó acceder mediante la dirección 0.0.0.0, lo que generó el mensaje ERR_ADDRESS_INVALID en el navegador.
+
+Se identificó que dicha dirección corresponde a la configuración de escucha del servidor y no a una dirección de acceso desde el cliente.
+
+La incidencia se solucionó utilizando la dirección 127.0.0.1 y las rutas correspondientes a cada servicio.
+
+**Estado:** Resuelto.
+
+**Impacto:** No afectó el funcionamiento del código ni requirió modificaciones adicionales.

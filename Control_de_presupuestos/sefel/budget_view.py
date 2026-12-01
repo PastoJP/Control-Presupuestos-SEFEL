@@ -25,7 +25,7 @@ from .styles import (
 # Importa las funciones necesarias para consultar
 # obras, registrar presupuestos y calcular sus costos.
 
-from .database import (
+from .cliente_api import (
     obtener_obras,
     obtener_partidas_presupuestables,
     agregar_presupuesto_apu,
@@ -49,6 +49,8 @@ class BudgetView:
 
         self.limpiar()
         self.crear_interfaz()
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: self.cargar_presupuestos())
 
     def limpiar(self):
         for widget in self.ventana.winfo_children():
@@ -1573,6 +1575,11 @@ class BudgetView:
         # Regresa a la pantalla de inicio de sesión,
         # permitiendo ingresar nuevamente con otro usuario.
 
+        from .cliente_api import logout, ErrorAPI
+        try:
+            logout()
+        except ErrorAPI:
+            pass
         LoginView(self.ventana)
 
     # ==================================================

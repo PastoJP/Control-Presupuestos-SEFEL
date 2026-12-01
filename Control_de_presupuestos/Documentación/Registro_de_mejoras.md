@@ -414,3 +414,118 @@ la ubicación del archivo.
 ### Estado
 
 Etapa completada.
+
+---
+
+## Mejora N.º 08 – Integración de microservicios, seguridad y sincronización
+
+**Fecha:** 01/12/2026
+
+**Versión base:** 2.0
+
+**Versión en desarrollo:** 3.0
+
+### Objetivo
+
+Implementar una arquitectura cliente-servidor que permita
+centralizar las operaciones del sistema y compartir información
+entre diferentes computadores conectados a una misma red.
+
+### Descripción de la mejora
+
+Se incorporó la comunicación entre Tkinter y Django mediante
+solicitudes HTTP y respuestas JSON.
+
+Las operaciones se distribuyeron en tres servicios ejecutados
+en procesos independientes.
+
+| Servicio | Puerto | Responsabilidad |
+|---|---|---|
+| Autenticación | 8000 | Usuarios y sesiones |
+| Catálogos | 8001 | Recursos, partidas y APU |
+| Gestión | 8002 | Obras, presupuestos y gastos |
+
+### Cambios realizados
+
+- Comunicación entre Tkinter y Django mediante una API.
+- Centralización de las operaciones de base de datos.
+- Autenticación mediante tokens.
+- Bloqueo temporal después de tres intentos fallidos.
+- Validación de roles y permisos desde el servidor.
+- Adaptación de los módulos existentes.
+- Sincronización periódica de información.
+- Detección de problemas de conexión.
+- Administración del cierre de sesión.
+- Inicio conjunto de los tres servicios.
+
+### Archivos creados
+
+- iniciar_servidor.py
+- servidor/seguridad.py
+- servidor/operaciones.py
+- sefel/configuracion.py
+- sefel/cliente_api.py
+- sefel/sincronizacion.py
+
+### Archivos modificados
+
+- app.py
+- servidor/settings.py
+- servidor/views.py
+- servidor/urls.py
+- sefel/login.py
+- sefel/main_view.py
+- sefel/resources_view.py
+- sefel/partidas_view.py
+- sefel/apu_view.py
+- sefel/budget_view.py
+- sefel/expenses_view.py
+- sefel/compare_view.py
+- sefel/obra_form.py
+
+### Pruebas realizadas
+
+| Caso | Descripción | Resultado |
+|---|---|---|
+| CP-024 | Autenticación y bloqueo | Aprobado |
+| CP-025 | Roles y permisos | Aprobado en interfaz |
+| CP-026 | Catálogos y APU | Pendiente de registro |
+| CP-027 | Módulos de gestión | Pendiente de registro |
+| CP-028 | Sincronización | Pendiente de confirmación |
+| CP-029 | Desconexión y recuperación | Pendiente de confirmación |
+| CP-030 | Cierre de sesión | Aprobado en interfaz |
+
+### Principios de seguridad
+
+**Confidencialidad:** autenticación mediante credenciales,
+sesiones y restricciones de acceso según el rol.
+
+**Integridad:** centralización de las operaciones y control
+de modificaciones desde el servidor.
+
+**Disponibilidad:** detección de interrupciones de comunicación
+y recuperación del acceso cuando el servidor vuelve a estar
+disponible.
+
+### Limitaciones
+
+Los servicios se ejecutan en procesos independientes, pero
+comparten una base de datos SQLite.
+
+La comunicación HTTP está destinada a un entorno académico
+y una red local controlada.
+
+Para una implementación productiva será necesario incorporar
+HTTPS y una infraestructura de despliegue adecuada.
+
+### Resultado obtenido
+
+Se comprobó el inicio de los tres servicios Django y el
+funcionamiento del inicio de sesión mediante la aplicación
+de escritorio.
+
+El equipo informó un funcionamiento general satisfactorio.
+
+### Estado
+
+Implementado, con validaciones específicas pendientes de registro.

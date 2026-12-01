@@ -26,7 +26,7 @@ from .styles import (
 # Estas permiten consultar y modificar la información
 # de SQLite sin escribir instrucciones SQL en la interfaz.
 
-from .database import (
+from .cliente_api import (
     agregar_partida,
     obtener_partidas,
     actualizar_partida,
@@ -60,6 +60,8 @@ class PartidasView:
 
         self.limpiar()
         self.crear_interfaz()
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: self.cargar_partidas())
 
     def limpiar(self):
 
@@ -983,6 +985,11 @@ class PartidasView:
 
         self.limpiar()
 
+        from .cliente_api import logout, ErrorAPI
+        try:
+            logout()
+        except ErrorAPI:
+            pass
         LoginView(self.ventana)
 
     # ==================================================

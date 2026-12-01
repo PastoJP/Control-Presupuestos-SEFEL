@@ -14,7 +14,7 @@ from .styles import (
     FUENTE_ENTRADA
 )
 
-from .database import (
+from .cliente_api import (
     obtener_resumen_costos,
     obtener_resumen_partidas_obra
 )
@@ -40,6 +40,8 @@ class CompareView:
 
         self.limpiar()
         self.crear_interfaz()
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: self.filtrar_comparacion())
 
     def limpiar(self):
         for widget in self.ventana.winfo_children():
@@ -607,6 +609,11 @@ class CompareView:
         # Regresa a la pantalla de inicio de sesión
         # para permitir el ingreso de otro usuario.
 
+        from .cliente_api import logout, ErrorAPI
+        try:
+            logout()
+        except ErrorAPI:
+            pass
         LoginView(self.ventana)
 
     # ==================================================

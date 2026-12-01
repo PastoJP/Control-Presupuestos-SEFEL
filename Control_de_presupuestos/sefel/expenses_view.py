@@ -15,7 +15,7 @@ from .styles import (
     FUENTE_ENTRADA
 )
 
-from .database import (
+from .cliente_api import (
     obtener_obras,
     agregar_gasto,
     obtener_gastos,
@@ -39,6 +39,8 @@ class ExpensesView:
 
         self.limpiar()
         self.crear_interfaz()
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: self.cargar_gastos())
 
     def limpiar(self):
         for widget in self.ventana.winfo_children():
@@ -1151,6 +1153,11 @@ class ExpensesView:
         # Regresa a la pantalla de inicio de sesión
         # para permitir el ingreso de otro usuario.
 
+        from .cliente_api import logout, ErrorAPI
+        try:
+            logout()
+        except ErrorAPI:
+            pass
         LoginView(self.ventana)
 
     # ==================================================

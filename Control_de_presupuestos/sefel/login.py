@@ -2,7 +2,7 @@ from .main_view import MainView
 
 import tkinter as tk
 
-from .database import (verificar_usuario, obtener_rol_usuario)
+from . import cliente_api as api
 
 from .styles import (
     COLOR_PRINCIPAL,
@@ -249,100 +249,15 @@ class LoginView:
         )
 
     def iniciar_sesion(self):
-
-        if self.bloqueado:
+        usuario=self.entrada_usuario.get().strip()
+        clave=self.entrada_contrasena.get()
+        if not usuario or not clave:
+            self.label_mensaje.config(text="Debe ingresar usuario y contraseña.")
             return
-
-        usuario = self.entrada_usuario.get().strip()
-        contrasena = self.entrada_contrasena.get()
-
-        if not usuario or not contrasena:
-            self.label_mensaje.config(
-                text="Debe ingresar usuario y contraseña."
-            )
+        try:
+            rol=api.login(usuario,clave)
+        except api.ErrorAPI as error:
+            self.label_mensaje.config(text=str(error))
+            self.entrada_contrasena.delete(0,tk.END)
             return
-
-        if verificar_usuario(usuario, contrasena):
-
-            self.intentos_fallidos = 0
-
-            rol = obtener_rol_usuario(
-                usuario
-            )
-
-            MainView(
-                self.ventana,
-                usuario=usuario,
-                rol=rol
-            )
-
-            return
-
-        self.intentos_fallidos += 1
-
-        intentos_restantes = 3 - self.intentos_fallidos
-
-        self.entrada_contrasena.delete(
-            0,
-            tk.END
-        )
-
-        self.entrada_contrasena.focus()
-
-        if self.intentos_fallidos >= 3:
-
-            self.bloquear_login()
-
-            return
-
-        self.label_mensaje.config(
-            text=(
-                "Usuario o contraseña incorrectos. "
-                f"Intentos restantes: {intentos_restantes}"
-            )
-        )
-
-    def bloquear_login(self):
-
-        self.bloqueado = True
-
-        self.entrada_usuario.config(
-            state="disabled"
-        )
-
-        self.entrada_contrasena.config(
-            state="disabled"
-        )
-
-        self.label_mensaje.config(
-            text="Acceso bloqueado por un minuto :C ."
-        )
-
-        self.ventana.after(
-            60000,
-            self.desbloquear_login
-        )
-
-    def desbloquear_login(self):
-
-        self.bloqueado = False
-        self.intentos_fallidos = 0
-
-        self.entrada_usuario.config(
-            state="normal"
-        )
-
-        self.entrada_contrasena.config(
-            state="normal"
-        )
-
-        self.entrada_contrasena.delete(
-            0,
-            tk.END
-        )
-
-        self.label_mensaje.config(
-            text=""
-        )
-
-        self.entrada_usuario.focus()
+        MainView(self.ventana,usuario=usuario,rol=rol)

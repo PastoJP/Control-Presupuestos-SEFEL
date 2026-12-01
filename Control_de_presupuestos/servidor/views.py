@@ -1,12 +1,51 @@
+# Cada proceso Django atiende únicamente las operaciones de su servicio.
+import json
+import os
+import sqlite3
 from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+from sefel import database as db
+from . import seguridad
+from .operaciones import CATALOGO, GESTION, LECTURA
 
-
-# Esta función permite comprobar si el servidor está funcionando.
-# Recibe una solicitud HTTP y devuelve una respuesta en formato JSON.
-# Se utilizará posteriormente para verificar la conexión
-# entre la aplicación de escritorio y el servidor.
 def estado_servidor(request):
-    return JsonResponse({
-        "estado": "activo",
-        "mensaje": "Servidor SEFEL funcionando correctamente"
-    })
+    return JsonResponse({"estado":"activo", "servicio":os.environ.get("SEFEL_SERVICIO","auth")})
+
+@csrf_exempt
+@require_POST
+def api(request, operacion):
+    servicio = os.environ.get("SEFEL_SERVICIO", "auth")
+    try:
+        if len(request.body)>65536:
+            return JsonResponse({"error":"Solicitud demasiado grande"},status=413)
+        datos = json.loads(request.body)
+        if not isinstance(datos,dict): raise ValueError()
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if servicio == "auth" and operacion == "login":
+            usuario, clave = datos.get("usuario"), datos.get("clave")
+            if not isinstance(usuario,str) or not isinstance(clave,str) or not usuario or not clave or len(usuario)>128 or len(clave)>1024: raise ValueError()
+            resultado, estado = seguridad.ingresar(usuario,clave)
+            return JsonResponse(resultado,status=estado)
+        rol = seguridad.identidad(token)
+        if rol not in ("administrador","gerencia"):
+            return JsonResponse({"error":"Sesión inválida o vencida"},status=401)
+        if servicio == "auth" and operacion == "logout":
+            seguridad.salir(token)
+            return JsonResponse({"resultado":True})
+        if servicio == "gestion" and operacion == "revision":
+            import hashlib
+            with db.obtener_conexion() as c:
+                datos = [c.execute("SELECT * FROM " + tabla + " ORDER BY id").fetchall() for tabla in ("obras","recursos","partidas","apu_detalle","presupuestos","gastos")]
+            return JsonResponse({"resultado":hashlib.sha256(repr(datos).encode()).hexdigest()})
+        permitidas = {"catalogo":CATALOGO,"gestion":GESTION}.get(servicio,[])
+        if operacion not in permitidas:
+            return JsonResponse({"error":"Operación no disponible"},status=404)
+        if rol != "administrador" and operacion not in LECTURA:
+            return JsonResponse({"error":"Permiso denegado"},status=403)
+        resultado = getattr(db,operacion)(*datos.get("args",[]),**datos.get("kwargs",{}))
+        return JsonResponse({"resultado":resultado},json_dumps_params={"allow_nan":False})
+    except (ValueError,TypeError,KeyError):
+        return JsonResponse({"error":"Datos inválidos"},status=400)
+    except sqlite3.Error:
+        return JsonResponse({"error":"No fue posible completar la operación de base de datos"},status=409)

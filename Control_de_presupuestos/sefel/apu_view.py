@@ -38,7 +38,7 @@ from .styles import (
 # Esto permite separar la interfaz gráfica de las
 # operaciones realizadas sobre SQLite.
 
-from .database import (
+from .cliente_api import (
     obtener_partidas_activas,
     obtener_recursos_activos,
     agregar_recurso_apu,
@@ -87,6 +87,8 @@ class APUView:
 
         self.limpiar()
         self.crear_interfaz()
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: self.cargar_partidas())
 
     def limpiar(self):
 
@@ -388,6 +390,11 @@ class APUView:
 
         self.limpiar()
 
+        from .cliente_api import logout, ErrorAPI
+        try:
+            logout()
+        except ErrorAPI:
+            pass
         LoginView(self.ventana)
 
     # ==================================================
@@ -576,6 +583,7 @@ class APUView:
         # Limpia la información almacenada temporalmente
         # para evitar conservar registros desactualizados.
 
+        seleccion_anterior = self.selector_partidas.get()
         self.partidas.clear()
 
         opciones = []
@@ -612,7 +620,7 @@ class APUView:
 
         if opciones:
 
-            self.selector_partidas.current(0)
+            self.selector_partidas.current(opciones.index(seleccion_anterior) if seleccion_anterior in opciones else 0)
             self.seleccionar_partida()
 
         else:

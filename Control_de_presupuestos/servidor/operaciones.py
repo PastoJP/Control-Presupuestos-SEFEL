@@ -1,0 +1,4 @@
+# Lista explícita de operaciones permitidas: nunca se ejecuta código recibido del cliente.
+CATALOGO = ['activar_partida', 'activar_recurso', 'actualizar_cantidad_apu', 'actualizar_partida', 'actualizar_recurso', 'agregar_partida', 'agregar_recurso', 'agregar_recurso_apu', 'buscar_partidas', 'buscar_recursos', 'desactivar_partida', 'desactivar_recurso', 'eliminar_recurso_apu', 'obtener_detalle_apu', 'obtener_partidas', 'obtener_partidas_activas', 'obtener_partidas_presupuestables', 'obtener_recursos', 'obtener_recursos_activos', 'obtener_total_apu']
+GESTION = ['actualizar_gasto', 'agregar_gasto', 'agregar_obra', 'agregar_presupuesto', 'agregar_presupuesto_apu', 'obtener_gastos', 'obtener_obras', 'obtener_presupuestos', 'obtener_presupuestos_detallados', 'obtener_resumen_costos', 'obtener_resumen_partidas_obra', 'obtener_total_gastos_obra', 'obtener_total_presupuesto_obra']
+LECTURA = {n for n in CATALOGO + GESTION if n.startswith(("obtener_", "buscar_"))}

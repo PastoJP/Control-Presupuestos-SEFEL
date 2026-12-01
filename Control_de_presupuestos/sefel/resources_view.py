@@ -27,7 +27,7 @@ from .styles import (
 # Estas permiten que la interfaz interactúe con SQLite
 # sin tener que ejecutar instrucciones SQL directamente.
 
-from .database import (
+from .cliente_api import (
     agregar_recurso,
     obtener_recursos,
     actualizar_recurso,
@@ -69,6 +69,8 @@ class ResourcesView:
 
         self.limpiar()
         self.crear_interfaz()
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: self.cargar_recursos())
 
     def limpiar(self):
 
@@ -1057,6 +1059,11 @@ class ResourcesView:
 
         self.limpiar()
 
+        from .cliente_api import logout, ErrorAPI
+        try:
+            logout()
+        except ErrorAPI:
+            pass
         LoginView(self.ventana)
 
     # ==================================================

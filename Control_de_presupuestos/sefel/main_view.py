@@ -16,7 +16,7 @@ from .styles import (
 
 from .obra_form import ObraForm
 
-from .database import (
+from .cliente_api import (
     obtener_obras,
     obtener_total_presupuesto_obra,
     obtener_total_gastos_obra
@@ -32,6 +32,8 @@ class MainView:
 
         self.limpiar_ventana()
         self.crear_interfaz()
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: self.filtrar_obras())
 
     def limpiar_ventana(self):
         for widget in self.ventana.winfo_children():
@@ -602,6 +604,11 @@ class MainView:
         # Regresa a la pantalla de inicio de sesión
         # para permitir el ingreso de otro usuario.
 
+        from .cliente_api import logout, ErrorAPI
+        try:
+            logout()
+        except ErrorAPI:
+            pass
         LoginView(self.ventana)
 
     # ==================================================
