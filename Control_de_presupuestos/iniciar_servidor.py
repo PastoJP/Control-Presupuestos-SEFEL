@@ -1,9 +1,18 @@
 # Inicia tres procesos independientes. Solo el equipo servidor necesita SQLite.
 import os, sys, shutil, subprocess
 from pathlib import Path
+
 os.chdir(Path(__file__).resolve().parent)
-if not Path("servidor.db").exists():
-    if not Path("sefel.db").exists(): sys.exit("Falta la base original sefel.db")
+# Identificamos si corresponde a una instalación nueva.
+
+instalacion_nueva = not Path("servidor.db").exists()
+
+if instalacion_nueva:
+
+    if not Path("sefel.db").exists():
+
+        sys.exit("Falta la base original sefel.db")
+
     shutil.copy2("sefel.db", "servidor.db")
 os.environ["DJANGO_SETTINGS_MODULE"] = "servidor.settings"
 import django
@@ -14,6 +23,14 @@ from sefel.cotizaciones import crear_tablas_cotizaciones
 # Creamos las tablas en la base de datos centralizada.
 # Si ya existen, se conservan sus registros.
 crear_tablas_cotizaciones()
+# Cargamos los datos de demostración únicamente
+# cuando se crea una instalación nueva.
+
+if instalacion_nueva:
+
+    from cargar_datos_demo import cargar_datos_demo
+
+    cargar_datos_demo()
 from servidor.seguridad import preparar
 preparar()
 procesos=[]

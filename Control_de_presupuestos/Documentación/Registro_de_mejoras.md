@@ -677,3 +677,105 @@ a los presupuestos de ejecución.
 
 Las funcionalidades evaluadas mediante las pruebas manuales
 obtuvieron resultados satisfactorios.
+
+---
+
+## Mejora N.º 10 – Automatización de instalación, sincronización y respaldo de datos
+
+**Fecha:** 01/12/2026
+
+**Versión:** 3.0
+
+### Objetivo
+
+Facilitar la instalación, ejecución y recuperación de información del sistema SEFEL, preparando el prototipo para su demostración y utilización desde diferentes equipos.
+
+### Cambios implementados
+
+- Automatización de instalación de dependencias.
+- Creación de archivos BAT para servidor y cliente.
+- Carga de datos de demostración basados en el Excel SEFEL.
+- Verificación automática de disponibilidad de servicios.
+- Validación de sincronización entre Administración y Gerencia.
+- Creación de respaldos mediante SQLite Backup API.
+- Verificación de integridad y relaciones de la base de datos.
+- Restauración de información con respaldo preventivo.
+- Invalidación de sesiones antiguas después de restaurar.
+- Exclusión de respaldos y archivos temporales mediante gitignore.
+
+### Archivos creados
+
+- Instalar.bat
+- Abrir_SEFEL.bat
+- Abrir_Cliente.bat
+- cargar_datos_demo.py
+- verificar_servicios.py
+- respaldos.py
+- Respaldos_SEFEL.bat
+
+### Archivos modificados
+
+- iniciar_servidor.py
+- .gitignore
+- Registro_de_mejoras.md
+
+### Datos de demostración
+
+| Elemento | Cantidad |
+|---|---:|
+| Recursos | 24 |
+| Partidas | 3 |
+| Asociaciones APU | 25 |
+| Cotizaciones | 1 |
+| Obras | 1 |
+
+### Resultados comerciales
+
+| Concepto | Monto redondeado |
+|---|---:|
+| Costo directo | $17.930.895 |
+| Gastos generales | $2.151.707 |
+| Utilidad | $2.689.634 |
+| Neto | $22.772.236 |
+| IVA | $4.326.725 |
+| Total | $27.098.961 |
+
+Los valores visualizados coinciden con el Excel de referencia a pesos enteros.
+
+### Pruebas realizadas
+
+| ID | Prueba | Estado |
+|---|---|---|
+| CP-039 | Ejecución simultánea de usuarios | Aprobada |
+| CP-040 | Sincronización automática | Aprobada |
+| CP-041 | Carga de datos de demostración | Aprobada |
+| CP-042 | Validación de cotización | Aprobada |
+| CP-043 | Aprobación y traspaso | Aprobada |
+| CP-044 | Prevención de duplicidad y persistencia | Aprobada |
+| CP-045 | Disponibilidad de servicios | Aprobada |
+| CP-046 | Creación y verificación de respaldos | Aprobada |
+| CP-047 | Recuperación de la base de datos | Aprobada |
+
+### Resultado
+
+Se validó el funcionamiento simultáneo de los usuarios, la sincronización de obras y recursos, la carga de datos de demostración y los mecanismos de respaldo y recuperación.
+
+### Actividades pendientes
+
+- Instalación automática desde una clonación nueva.
+- Comunicación entre computadores físicos.
+- Mejoras de usabilidad y navegación.
+- Lanzador gráfico e instalador para clientes.
+- Pruebas avanzadas de seguridad.
+- Pruebas de rendimiento, carga y estrés.
+- Pruebas finales de regresión.
+
+### Limitaciones
+
+- La comunicación utiliza HTTP sin cifrado.
+- Los respaldos no se encuentran cifrados.
+- La restauración requiere detener manualmente el servidor.
+- Los servicios comparten una base de datos centralizada.
+- Las leyes sociales del ejemplo se representan mediante costos asociados a mano de obra.
+
+**Estado:** Implementado y validado mediante pruebas locales.
