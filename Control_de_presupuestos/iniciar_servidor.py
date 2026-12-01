@@ -8,6 +8,12 @@ if not Path("servidor.db").exists():
 os.environ["DJANGO_SETTINGS_MODULE"] = "servidor.settings"
 import django
 django.setup()
+# Importamos la función que prepara las tablas de cotizaciones.
+from sefel.cotizaciones import crear_tablas_cotizaciones
+
+# Creamos las tablas en la base de datos centralizada.
+# Si ya existen, se conservan sus registros.
+crear_tablas_cotizaciones()
 from servidor.seguridad import preparar
 preparar()
 procesos=[]

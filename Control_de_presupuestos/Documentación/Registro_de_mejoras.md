@@ -529,3 +529,151 @@ El equipo informó un funcionamiento general satisfactorio.
 ### Estado
 
 Implementado, con validaciones específicas pendientes de registro.
+
+---
+
+## Mejora N.º 09 – Implementación de cotizaciones, partidas, APU y reportes PDF
+
+**Fecha:** 01/12/2026  
+**Versión:** 3.0  
+**Estado:** Implementada y validada mediante pruebas funcionales manuales.
+
+### Objetivo
+
+Completar el proceso de elaboración, emisión y aprobación de cotizaciones,
+utilizando las partidas y los análisis de precios unitarios registrados
+en el sistema.
+
+Incorporar la generación de documentos PDF y vincular las cotizaciones
+aprobadas con los presupuestos de ejecución de las obras.
+
+### Cambios realizados
+
+- Implementación del módulo de cotizaciones.
+- Registro y edición de antecedentes del cliente.
+- Incorporación de partidas mediante sus respectivos APU.
+- Edición de cantidades y eliminación de partidas.
+- Cálculo automático de costos directos, gastos generales, utilidad e IVA.
+- Conservación de los precios unitarios históricos.
+- Incorporación de los estados En elaboración, Emitido, Aprobado y No aplica.
+- Generación de cotizaciones en formato PDF.
+- Adaptación del documento comercial tomando como referencia el Excel de SEFEL.
+- Incorporación de antecedentes corporativos, vigencia, consideraciones y firmas.
+- Creación de un módulo independiente de Reportes.
+- Vinculación de cotizaciones aprobadas con obras existentes.
+- Traspaso automático de partidas al presupuesto de ejecución.
+- Prevención de aprobaciones y traspasos duplicados.
+- Conservación del historial de cotizaciones canceladas.
+- Control de acceso diferenciado entre Administración y Gerencia.
+- Actualización de la base de datos sin eliminar los registros anteriores.
+
+### Reportes implementados
+
+1. Listado de recursos.
+2. Detalle de análisis de precios unitarios.
+3. Listado de partidas.
+4. Presupuesto detallado.
+5. Resumen de presupuestos.
+
+Los cinco reportes pueden generarse en formato PDF desde el módulo
+Reportes, disponible en el menú lateral del sistema.
+
+### Justificación
+
+Esta mejora permite integrar los recursos, partidas y análisis de precios
+unitarios dentro de un proceso completo de elaboración de cotizaciones.
+
+La aprobación de una cotización permite continuar con el control
+presupuestario de una obra, evitando registrar manualmente las mismas
+partidas y cantidades.
+
+La separación entre el valor comercial y el costo directo de ejecución
+permite mantener un control adecuado de los costos presupuestados.
+
+### Resultados de las pruebas
+
+| Código | Caso de prueba | Resultado |
+|---|---|---|
+| CP-031 | Creación de cotizaciones | Aprobada |
+| CP-032 | Incorporación de partidas y cálculos | Aprobada |
+| CP-033 | Exportación de cotización a PDF | Aprobada |
+| CP-034 | Generación de reportes | Aprobada |
+| CP-035 | Aprobación y traspaso de cotización | Aprobada |
+| CP-036 | Prevención de aprobaciones duplicadas | Aprobada |
+| CP-037 | Cancelación de cotizaciones | Aprobada |
+| CP-038 | Control de acceso desde Gerencia | Aprobada |
+
+### Resumen de validaciones funcionales
+
+| Grupo de pruebas | Aprobadas | Fallidas |
+|---|---:|---:|
+| Gestión de cotizaciones | 11 | 0 |
+| Exportación de cotizaciones a PDF | 10 | 0 |
+| Módulo de reportes | 10 | 0 |
+| Aprobación y traspaso | 15 | 0 |
+| Total | 46 | 0 |
+
+Las validaciones anteriores corresponden a pruebas funcionales manuales
+agrupadas en los ocho casos de prueba de la documentación evidencial.
+
+### Resultado económico de la prueba
+
+Se utilizó la cotización N.º 0001, correspondiente al proyecto
+Construcción de radier.
+
+| Partida | Cantidad | Precio unitario | Subtotal |
+|---|---:|---:|---:|
+| Hormigonado | 10 | $127.000 | $1.270.000 |
+| Excavación manual | 5 | $22.500 | $112.500 |
+
+| Concepto | Monto |
+|---|---:|
+| Costo directo | $1.382.500,00 |
+| Gastos generales (12%) | $165.900,00 |
+| Utilidad (15%) | $207.375,00 |
+| Neto | $1.755.775,00 |
+| IVA (19%) | $333.597,25 |
+| Total comercial | $2.089.372,25 |
+
+Al aprobar la cotización, las dos partidas fueron traspasadas
+correctamente a la obra Construcción de radier - Prueba,
+generando un presupuesto directo de $1.382.500.
+
+### Seguridad e integridad
+
+- Restricción de operaciones administrativas según el rol del usuario.
+- Validación de los cambios de estado de las cotizaciones.
+- Bloqueo de modificaciones sobre cotizaciones aprobadas.
+- Uso de transacciones para garantizar la integridad del traspaso.
+- Prevención de registros duplicados.
+- Conservación de los datos y precios históricos.
+
+### Evidencias
+
+Las capturas de pantalla y los resultados detallados se encuentran
+registrados en los documentos de registro de cambios y documentación
+evidencial del proyecto SEFEL.
+
+### Observaciones y mejoras pendientes
+
+- Validación adicional del formato de RUT y correo electrónico.
+- Verificación específica de persistencia de antecedentes comerciales.
+- Verificación de consideraciones comerciales personalizadas en el PDF.
+- Mejoras visuales menores del documento PDF.
+- Incorporación de datos representativos del Excel de SEFEL.
+- Pruebas finales de seguridad, rendimiento y estrés.
+- Validación de sincronización entre computadores.
+- Implementación de respaldo y recuperación de la base de datos.
+- Preparación de la instalación y manual de usuario.
+
+Estas actividades serán abordadas durante la etapa final del proyecto.
+
+### Conclusión
+
+La implementación permitió completar el flujo de elaboración,
+emisión, aprobación y cancelación de cotizaciones, incorporando
+la generación de documentos PDF y el traspaso de partidas
+a los presupuestos de ejecución.
+
+Las funcionalidades evaluadas mediante las pruebas manuales
+obtuvieron resultados satisfactorios.

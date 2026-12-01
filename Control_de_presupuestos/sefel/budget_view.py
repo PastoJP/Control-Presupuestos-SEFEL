@@ -10,6 +10,7 @@ import sqlite3
 import math
 
 from .styles import (
+    COLOR_PRINCIPAL_ACTIVO,
     COLOR_PRINCIPAL,
     COLOR_FONDO,
     COLOR_BLANCO,
@@ -58,6 +59,36 @@ class BudgetView:
 
     def crear_interfaz(self):
         self.crear_barra_superior()
+
+        # Barra de acciones del módulo de presupuestos.
+        # Permite acceder a cotizaciones sin modificar
+        # las opciones del menú lateral.
+
+        barra_acciones = tk.Frame(
+            self.ventana,
+            bg=COLOR_FONDO
+        )
+
+        barra_acciones.pack(
+            fill="x",
+            padx=20,
+            pady=8
+        )
+
+        tk.Button(
+            barra_acciones,
+            text="Cotizaciones",
+            command=self.ir_cotizaciones,
+            bg=COLOR_PRINCIPAL,
+            fg=COLOR_BLANCO,
+            activebackground=COLOR_PRINCIPAL_ACTIVO,
+            activeforeground=COLOR_BLANCO,
+            font=FUENTE_NORMAL_NEGRITA,
+            relief="flat",
+            cursor="hand2",
+            padx=20,
+            pady=8
+        ).pack(side="right")
 
         cuerpo = tk.Frame(
             self.ventana,
@@ -145,9 +176,9 @@ class BudgetView:
             ("APU", self.ir_apu),
             ("Presupuestos", None),
             ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion)
+            ("Comparar costos", self.ir_comparacion),
+            ("Reportes", self.ir_reportes)
         ]
-
 
         for texto, comando in opciones:
             seleccionado = texto == "Presupuestos"
@@ -1536,6 +1567,31 @@ class BudgetView:
             self.rol
         )
 
+    # Abre el centro de reportes conservando
+    # el usuario autenticado y su rol.
+
+    def ir_reportes(self):
+
+        from .reportes_view import ReportesView
+
+        ReportesView(
+            self.ventana,
+            self.usuario,
+            self.rol
+        )
+
+    # Abre el módulo de cotizaciones conservando
+    # el usuario autenticado y su rol correspondiente.
+    def ir_cotizaciones(self):
+
+        from .cotizaciones_view import CotizacionesView
+
+        CotizacionesView(
+            self.ventana,
+            self.usuario,
+            self.rol
+        )
+
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -1601,6 +1657,18 @@ class BudgetView:
         # o Gerencia durante la navegación.
 
         APUView(
+            self.ventana,
+            self.usuario,
+            self.rol
+        )
+
+    # Permite acceder al nuevo módulo de cotizaciones
+    # conservando el usuario y su rol actual.
+    def ir_cotizaciones(self):
+
+        from .cotizaciones_view import CotizacionesView
+
+        CotizacionesView(
             self.ventana,
             self.usuario,
             self.rol

@@ -208,7 +208,8 @@ class APUView:
             ("APU", None),
             ("Presupuestos", self.ir_presupuestos),
             ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion)
+            ("Comparar costos", self.ir_comparacion),
+            ("Reportes", self.ir_reportes)
         ]
 
         for texto, comando in opciones:
@@ -2079,5 +2080,17 @@ class APUView:
         messagebox.showinfo(
             "APU",
             "Recurso retirado correctamente del APU."
+        )
+
+    # Permite acceder al centro de reportes desde
+    # cualquier módulo, conservando la sesión actual.
+    def ir_reportes(self):
+
+        from .reportes_view import ReportesView
+
+        ReportesView(
+            self.ventana,
+            self.usuario,
+            self.rol
         )
 

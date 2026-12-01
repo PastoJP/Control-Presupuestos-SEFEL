@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+from sefel import cotizaciones
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -36,14 +37,47 @@ def api(request, operacion):
         if servicio == "gestion" and operacion == "revision":
             import hashlib
             with db.obtener_conexion() as c:
-                datos = [c.execute("SELECT * FROM " + tabla + " ORDER BY id").fetchall() for tabla in ("obras","recursos","partidas","apu_detalle","presupuestos","gastos")]
+                # Tablas que se supervisan para detectar cambios
+                # y sincronizar la información entre los clientes.
+                tablas = (
+                    "obras",
+                    "recursos",
+                    "partidas",
+                    "apu_detalle",
+                    "presupuestos",
+                    "gastos",
+                    "cotizaciones",
+                    "cotizacion_detalle"
+                )
+
+                datos = [
+                    c.execute(
+                        "SELECT * FROM " + tabla + " ORDER BY id"
+                    ).fetchall()
+                    for tabla in tablas
+                ]
+
             return JsonResponse({"resultado":hashlib.sha256(repr(datos).encode()).hexdigest()})
         permitidas = {"catalogo":CATALOGO,"gestion":GESTION}.get(servicio,[])
         if operacion not in permitidas:
             return JsonResponse({"error":"Operación no disponible"},status=404)
         if rol != "administrador" and operacion not in LECTURA:
             return JsonResponse({"error":"Permiso denegado"},status=403)
-        resultado = getattr(db,operacion)(*datos.get("args",[]),**datos.get("kwargs",{}))
+                # Buscamos la operación solicitada en el módulo de cotizaciones.
+        funcion = getattr(cotizaciones, operacion, None)
+
+        # Si la operación no pertenece a cotizaciones,
+        # utilizamos las funciones originales de database.py.
+        if funcion is None:
+            funcion = getattr(db, operacion)
+
+        # Ejecutamos la función utilizando los argumentos
+        # recibidos desde la aplicación cliente.
+        resultado = funcion(
+            *datos.get("args", []),
+            **datos.get("kwargs", {})
+        )
+
         return JsonResponse({"resultado":resultado},json_dumps_params={"allow_nan":False})
     except (ValueError,TypeError,KeyError):
         return JsonResponse({"error":"Datos inválidos"},status=400)

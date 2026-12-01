@@ -171,7 +171,8 @@ class ResourcesView:
             ("APU", self.ir_apu),
             ("Presupuestos", self.ir_presupuestos),
             ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion)
+            ("Comparar costos", self.ir_comparacion),
+            ("Reportes", self.ir_reportes)
         ]
 
         for texto, comando in opciones:
@@ -1089,3 +1090,16 @@ class ResourcesView:
             self.usuario,
             self.rol
         )
+
+    # Permite acceder al centro de reportes desde
+    # cualquier módulo, conservando la sesión actual.
+    def ir_reportes(self):
+
+        from .reportes_view import ReportesView
+
+        ReportesView(
+            self.ventana,
+            self.usuario,
+            self.rol
+        )
+
