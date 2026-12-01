@@ -5,3 +5,9 @@ venv/
 build/
 dist/
 *_respaldo*.db
+# Base de datos local generada por Django.
+# Se excluye para evitar subir datos temporales al repositorio.
+db.sqlite3
+
+# Variables de entorno y configuraciones privadas.
+.env

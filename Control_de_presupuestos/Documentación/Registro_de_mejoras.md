@@ -260,3 +260,74 @@ Queda pendiente consolidar la comprobación de los precios históricos frente a 
 ### Estado
 
 Completado funcionalmente.
+
+---
+
+## Mejora N.º 06 – Preparación de la arquitectura cliente-servidor
+
+**Fecha:** 30/11/2026
+
+**Versión base:** 2.0
+
+**Versión en desarrollo:** 3.0
+
+### Objetivo
+
+Preparar la arquitectura cliente-servidor mediante Django,
+manteniendo el funcionamiento de la aplicación existente.
+
+### Cambios realizados
+
+- Creación de la rama version-3.0.
+- Configuración del entorno virtual de Python.
+- Instalación de Django 6.1.3.
+- Instalación de Django REST Framework 3.18.3.
+- Creación del archivo requirements.txt.
+- Creación de la estructura inicial del servidor Django.
+- Implementación de la ruta api/estado/.
+- Incorporación de nuevas reglas en .gitignore.
+
+### Justificación
+
+Preparar el sistema para la futura centralización de datos
+y comunicación entre diferentes computadores, permitiendo
+la sincronización entre Administración y Gerencia.
+
+### Pruebas realizadas
+
+| ID | Prueba | Resultado |
+|---|---|---|
+| CS-01 | Inicio del servidor Django | Correcto |
+| CS-02 | Respuesta JSON y HTTP 200 | Correcto |
+| CS-03 | Apertura de Tkinter | Correcto |
+| CS-04 | Inicio de sesión Administración | Correcto |
+| CS-05 | Módulo Obras | Correcto |
+| CS-06 | Módulo Recursos | Correcto |
+| CS-07 | Módulo Partidas | Correcto |
+| CS-08 | Módulo APU | Correcto |
+| CS-09 | Módulo Presupuestos | Correcto |
+| CS-10 | Módulo Gastos | Correcto |
+| CS-11 | Comparar costos | Correcto |
+| CS-12 | Cierre de sesión | Correcto |
+| CS-13 | Inicio de sesión Gerencia | Correcto |
+| CS-14 | Restricciones de Gerencia | Correcto |
+
+### Resultado obtenido
+
+- Pruebas realizadas: 14.
+- Pruebas satisfactorias: 14.
+- Pruebas fallidas: 0.
+
+Resultados confirmados por el equipo de desarrollo.
+
+### Limitaciones
+
+- Base de datos centralizada pendiente.
+- Comunicación entre Tkinter y Django pendiente.
+- Microservicios independientes pendientes.
+- Servidor configurado únicamente para desarrollo local.
+- Django REST Framework instalado, pero todavía no utilizado.
+
+### Estado
+
+Etapa inicial completada.
