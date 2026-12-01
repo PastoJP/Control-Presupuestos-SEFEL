@@ -5,7 +5,28 @@ import secrets
 import hmac
 import math
 
+
+# ======================================================
+# CONFIGURACIÓN DE LA CONEXIÓN A LA BASE DE DATOS
+# ======================================================
+
 def obtener_ruta_base_datos():
+    """
+    Determina qué base de datos debe utilizar el sistema.
+
+    Django utilizará servidor.db y la aplicación original
+    continuará utilizando sefel.db durante la transición.
+    """
+
+    # Consulta si el servidor ha configurado una ruta
+    # mediante una variable de entorno.
+    ruta_servidor = os.environ.get("SEFEL_DB_PATH")
+
+    if ruta_servidor:
+        return os.path.abspath(ruta_servidor)
+
+    # Si no existe una configuración del servidor,
+    # conserva la conexión original de la aplicación.
     return os.path.join(
         os.path.dirname(os.path.dirname(__file__)),
         "sefel.db"
@@ -13,20 +34,37 @@ def obtener_ruta_base_datos():
 
 
 def base_datos_existe():
+    """
+    Comprueba que el archivo de base de datos exista.
+    """
+
     ruta = obtener_ruta_base_datos()
-    return os.path.exists(ruta)
+
+    return os.path.isfile(ruta)
 
 
 def obtener_conexion():
+    """
+    Establece una conexión con la base de datos configurada.
+    """
+
     ruta = obtener_ruta_base_datos()
 
-    if not os.path.exists(ruta):
+    # Evita que SQLite cree una base de datos vacía
+    # cuando el archivo original no se encuentra.
+    if not os.path.isfile(ruta):
         raise FileNotFoundError(
-            "No se encontró la base de datos sefel.db."
+            f"No se encontró la base de datos: {ruta}"
         )
 
-    conexion = sqlite3.connect(ruta)
+    # Establece un tiempo de espera de 10 segundos
+    # cuando otra conexión está utilizando la base de datos.
+    conexion = sqlite3.connect(ruta, timeout=10)
+
+    # Activa las restricciones de claves foráneas
+    # para mantener la integridad entre las tablas.
     conexion.execute("PRAGMA foreign_keys = ON")
+
     return conexion
 
 

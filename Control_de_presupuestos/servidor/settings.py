@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
+import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -72,13 +73,32 @@ WSGI_APPLICATION = 'servidor.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# Configuración de la base de datos del servidor SEFEL.
+# Se utiliza SQLite para conservar la tecnología de almacenamiento
+# que ya estaba implementada en la versión anterior.
+#
+# BASE_DIR permite localizar la base de datos sin depender
+# de una ruta específica de cada computador.
+#
+# servidor.db contiene una copia de los datos originales
+# y será utilizada por el servidor Django.
+
+# Base de datos centralizada del servidor SEFEL.
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "servidor.db",
+        "OPTIONS": {
+            "timeout": 10,
+        },
     }
 }
 
+# Permite que las funciones existentes de database.py
+# utilicen la misma base de datos configurada en Django.
+os.environ["SEFEL_DB_PATH"] = str(
+    DATABASES["default"]["NAME"]
+)
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators

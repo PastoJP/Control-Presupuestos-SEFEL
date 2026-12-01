@@ -331,3 +331,86 @@ Resultados confirmados por el equipo de desarrollo.
 ### Estado
 
 Etapa inicial completada.
+
+
+
+---
+
+## Mejora N.º 07 – Centralización de la base de datos mediante Django
+
+**Fecha:** 01/12/2026
+
+**Versión base:** 2.0
+
+**Versión en desarrollo:** 3.0
+
+### Objetivo
+
+Preparar la gestión centralizada de los datos mediante
+Django, conservando la información existente.
+
+### Cambios realizados
+
+- Creación de una copia de la base de datos original.
+- Configuración de servidor.db en Django.
+- Adaptación de las funciones de conexión.
+- Incorporación de la variable SEFEL_DB_PATH.
+- Activación de restricciones de claves foráneas.
+- Configuración del tiempo de espera de SQLite.
+- Creación de herramientas de comprobación.
+- Exclusión de servidor.db mediante .gitignore.
+
+### Archivos creados
+
+- verificar_bd.py
+- prueba_servidor.py
+
+### Archivos modificados
+
+- sefel/database.py
+- servidor/settings.py
+- .gitignore
+
+### Pruebas realizadas
+
+| Prueba | Resultado |
+|---|---|
+| Integridad de la base original | Correcto |
+| Integridad de la base del servidor | Correcto |
+| Comparación de cantidad de registros | Correcto |
+| Verificación de claves foráneas | Correcto |
+| Reconocimiento de tablas desde Django | Correcto |
+| Conexión a la base original | Correcto |
+| Conexión a la base del servidor | Correcto |
+| Lectura de registros | Correcto |
+| Escritura de registros | Correcto |
+| Persistencia de datos | Correcto |
+| Separación de bases de datos | Correcto |
+| Limpieza de registros temporales | Correcto |
+
+### Correcciones realizadas
+
+Se corrigió un error de localización de la base de datos
+original durante la ejecución del archivo de pruebas.
+
+Se utilizó BASE_DIR de Django para resolver correctamente
+la ubicación del archivo.
+
+### Resultado obtenido
+
+- Comprobaciones satisfactorias: 12 de 12.
+- Tablas reconocidas: 7 de 7.
+- Registros conservados: 25 en cada base.
+- Errores de integridad: 0.
+- Errores de claves foráneas: 0.
+
+### Limitaciones
+
+- Tkinter todavía utiliza la base de datos local.
+- Comunicación remota pendiente.
+- Sincronización entre computadores pendiente.
+- No se ha comparado individualmente cada registro.
+
+### Estado
+
+Etapa completada.

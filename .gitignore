@@ -11,3 +11,9 @@ db.sqlite3
 
 # Variables de entorno y configuraciones privadas.
 .env
+
+# Base de datos utilizada por el servidor SEFEL.
+servidor.db
+servidor.db-journal
+servidor.db-wal
+servidor.db-shm
