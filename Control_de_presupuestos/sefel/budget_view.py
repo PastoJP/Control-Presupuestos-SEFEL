@@ -33,8 +33,10 @@ from .cliente_api import (
     obtener_presupuestos_detallados
 )
 
+# Vista o componente BudgetView del sistema.
 class BudgetView:
 
+    # Inicializamos los atributos y la configuración de la instancia.
     def __init__(self,ventana,usuario,rol="administrador"):
         self.ventana = ventana
         self.usuario = usuario
@@ -57,6 +59,7 @@ class BudgetView:
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
@@ -90,6 +93,7 @@ class BudgetView:
             pady=8
         ).pack(side="right")
 
+        # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -103,6 +107,7 @@ class BudgetView:
         self.crear_menu(cuerpo)
         self.crear_contenido(cuerpo)
 
+    # Creamos barra superior.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -135,6 +140,7 @@ class BudgetView:
             padx=25
         )
 
+    # Creamos menu.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -251,6 +257,7 @@ class BudgetView:
             pady=(0, 20)
         )
 
+    # Creamos contenido.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -1148,6 +1155,7 @@ class BudgetView:
 
         if self.rol != "administrador":
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Acceso denegado",
                 "No tiene permisos para registrar presupuestos."
@@ -1165,6 +1173,7 @@ class BudgetView:
 
         if indice_obra == -1:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Obra requerida",
                 "Debe seleccionar una obra."
@@ -1176,6 +1185,7 @@ class BudgetView:
 
         if indice_partida == -1:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Partida requerida",
                 "Debe seleccionar una partida con APU válido."
@@ -1196,6 +1206,7 @@ class BudgetView:
 
         if not cantidad_texto:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Cantidad requerida",
                 "Debe ingresar una cantidad."
@@ -1212,6 +1223,7 @@ class BudgetView:
 
         except (ValueError, OverflowError):
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Cantidad inválida",
                 "La cantidad debe ser un valor numérico."
@@ -1224,6 +1236,7 @@ class BudgetView:
 
         if not math.isfinite(cantidad) or cantidad <= 0:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Cantidad inválida",
                 "La cantidad debe ser un número finito mayor que cero."
@@ -1249,8 +1262,10 @@ class BudgetView:
 
         monto = cantidad * precio_unitario
 
+        # Comprobamos la condición requerida antes de continuar.
         if not math.isfinite(monto):
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Monto inválido",
                 "El monto calculado supera el rango permitido."
@@ -1272,6 +1287,7 @@ class BudgetView:
             "¿Desea registrar este presupuesto?"
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not confirmar:
             return
 
@@ -1294,6 +1310,7 @@ class BudgetView:
 
         except sqlite3.Error as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Error de base de datos",
                 f"No se pudo registrar el presupuesto.\n\n{error}"
@@ -1306,6 +1323,7 @@ class BudgetView:
 
         if not resultado:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Registro rechazado",
                 "No se pudo registrar el presupuesto.\n"
@@ -1376,6 +1394,7 @@ class BudgetView:
 
             obra_id = self.obras_filtro[indice - 1][0]
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Cuando obra_id es None, recupera todos
@@ -1390,6 +1409,7 @@ class BudgetView:
 
         except sqlite3.Error as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Error de base de datos",
                 f"No se pudieron consultar los presupuestos.\n\n{error}"
@@ -1539,6 +1559,7 @@ class BudgetView:
             self.rol
         )
 
+    # Abrimos la vista de partidas.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1558,6 +1579,7 @@ class BudgetView:
             self.rol
         )
 
+    # Abrimos la vista de obras.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -1592,6 +1614,7 @@ class BudgetView:
             self.rol
         )
 
+    # Abrimos la vista de gastos.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -1601,6 +1624,7 @@ class BudgetView:
             self.rol
         )
 
+    # Abrimos la vista de comparacion.
     def ir_comparacion(self):
         from .compare_view import CompareView
 
@@ -1632,6 +1656,7 @@ class BudgetView:
         # permitiendo ingresar nuevamente con otro usuario.
 
         from .cliente_api import logout, ErrorAPI
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             logout()
         except ErrorAPI:

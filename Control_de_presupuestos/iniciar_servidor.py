@@ -7,8 +7,10 @@ os.chdir(Path(__file__).resolve().parent)
 
 instalacion_nueva = not Path("servidor.db").exists()
 
+# Ejecutamos esta preparación solo en una instalación nueva.
 if instalacion_nueva:
 
+    # Comprobamos la condición requerida antes de continuar.
     if not Path("sefel.db").exists():
 
         sys.exit("Falta la base original sefel.db")
@@ -34,6 +36,7 @@ if instalacion_nueva:
 from servidor.seguridad import preparar
 preparar()
 procesos=[]
+# Controlamos las excepciones que puedan producirse durante la operación.
 try:
     for servicio, puerto in [("auth",8000),("catalogo",8001),("gestion",8002)]:
         env=dict(os.environ,SEFEL_SERVICIO=servicio)
@@ -44,5 +47,6 @@ try:
         time.sleep(1)
 finally:
     for p in procesos:
+        # Comprobamos la condición requerida antes de continuar.
         if p.poll() is None: p.terminate()
     for p in procesos: p.wait()

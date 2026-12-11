@@ -48,6 +48,7 @@ def generar_reporte(
     suficiente espacio para las tablas.
     """
 
+    # Configuramos el documento PDF (documento).
     documento = SimpleDocTemplate(
         ruta,
         pagesize=landscape(A4),
@@ -188,6 +189,7 @@ def generar_reporte(
 
         canvas.restoreState()
 
+    # Construimos el archivo PDF con los elementos preparados.
     documento.build(
         elementos,
         onFirstPage=pie_pagina,
@@ -205,6 +207,7 @@ def reporte_recursos(ruta):
     con sus características, precios y estados.
     """
 
+    # Obtenemos recursos.
     recursos = api.obtener_recursos()
 
     filas = []
@@ -249,6 +252,7 @@ def reporte_apu(ruta, partida_id, nombre_partida):
     agrupados por categoría.
     """
 
+    # Obtenemos detalle APU.
     detalles = api.obtener_detalle_apu(partida_id)
 
     filas = []
@@ -322,6 +326,7 @@ def reporte_partidas(ruta):
     utilizando los recursos de cada partida.
     """
 
+    # Obtenemos partidas.
     partidas = api.obtener_partidas()
 
     filas = []
@@ -330,6 +335,7 @@ def reporte_partidas(ruta):
 
         partida_id = partida[0]
 
+        # Obtenemos detalle APU.
         detalles = api.obtener_detalle_apu(
             partida_id
         )
@@ -377,6 +383,7 @@ def reporte_presupuesto_detallado(ruta, cotizacion_id):
     precios unitarios, subtotales y total general.
     """
 
+    # Obtenemos cotizaciones.
     cotizaciones = api.obtener_cotizaciones()
 
     cotizacion = next(
@@ -387,20 +394,24 @@ def reporte_presupuesto_detallado(ruta, cotizacion_id):
         None
     )
 
+    # Comprobamos la condición requerida antes de continuar.
     if cotizacion is None:
 
         raise ValueError(
             "No se encontró la cotización seleccionada."
         )
 
+    # Obtenemos detalle cotizacion.
     detalles = api.obtener_detalle_cotizacion(
         cotizacion_id
     )
 
+    # Obtenemos totales cotizacion.
     totales = api.obtener_totales_cotizacion(
         cotizacion_id
     )
 
+    # Comprobamos la condición requerida antes de continuar.
     if not detalles:
 
         raise ValueError(
@@ -427,6 +438,7 @@ def reporte_resumen_presupuestos(ruta):
     cliente, estado y monto total de cada presupuesto.
     """
 
+    # Obtenemos cotizaciones.
     cotizaciones = api.obtener_cotizaciones()
 
     filas = []
@@ -437,6 +449,7 @@ def reporte_resumen_presupuestos(ruta):
 
         identificador = cotizacion[0]
 
+        # Obtenemos totales cotizacion.
         totales = api.obtener_totales_cotizacion(
             identificador
         )

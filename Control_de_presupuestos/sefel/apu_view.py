@@ -49,6 +49,7 @@ from .cliente_api import (
 )
 
 
+# Vista o componente APUView del sistema.
 class APUView:
 
     # ==================================================
@@ -101,6 +102,7 @@ class APUView:
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
 
         # Organiza la pantalla en tres secciones:
@@ -111,6 +113,7 @@ class APUView:
 
         self.crear_barra_superior()
 
+        # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -310,6 +313,7 @@ class APUView:
             self.rol
         )
 
+    # Abrimos la vista de recursos.
     def ir_recursos(self):
 
         # Abre el maestro de recursos, donde se pueden
@@ -324,6 +328,7 @@ class APUView:
             self.rol
         )
 
+    # Abrimos la vista de partidas.
     def ir_partidas(self):
 
         # Abre el maestro de partidas constructivas
@@ -337,6 +342,7 @@ class APUView:
             self.rol
         )
 
+    # Abrimos la vista de presupuestos.
     def ir_presupuestos(self):
 
         # Abre el módulo de presupuestos manteniendo
@@ -350,6 +356,7 @@ class APUView:
             self.rol
         )
 
+    # Abrimos la vista de gastos.
     def ir_gastos(self):
 
         # Abre el módulo de registro y consulta
@@ -363,6 +370,7 @@ class APUView:
             self.rol
         )
 
+    # Abrimos la vista de comparacion.
     def ir_comparacion(self):
 
         # Abre el módulo encargado de comparar
@@ -379,6 +387,7 @@ class APUView:
             rol=self.rol
         )
 
+    # Cerramos sesion.
     def cerrar_sesion(self):
 
         # Elimina los elementos gráficos del módulo APU
@@ -392,6 +401,7 @@ class APUView:
         self.limpiar()
 
         from .cliente_api import logout, ErrorAPI
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             logout()
         except ErrorAPI:
@@ -563,6 +573,7 @@ class APUView:
             pady=(0, 15)
         )
 
+    # Cargamos partidas.
     def cargar_partidas(self):
 
         # Consulta las partidas activas registradas
@@ -570,10 +581,12 @@ class APUView:
 
         try:
 
+            # Obtenemos partidas activas.
             datos = obtener_partidas_activas()
 
         except sqlite3.Error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Error de base de datos",
                 "No fue posible consultar las partidas."
@@ -638,6 +651,7 @@ class APUView:
 
             self.cargar_detalle()
 
+    # Seleccionamos partida.
     def seleccionar_partida(self, event=None):
 
         # Recupera el texto seleccionado por el usuario
@@ -767,6 +781,7 @@ class APUView:
             command=self.tabla.yview
         )
 
+        # Creamos la barra de desplazamiento (barra horizontal).
         barra_horizontal = ttk.Scrollbar(
             contenedor,
             orient="horizontal",
@@ -927,6 +942,7 @@ class APUView:
         if self.partida_id is None:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Consulta los recursos asociados utilizando
@@ -953,6 +969,7 @@ class APUView:
                 text="No disponible"
             )
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Error de base de datos",
                 "No fue posible consultar el detalle del APU."
@@ -1106,6 +1123,7 @@ class APUView:
 
         if self.rol != "administrador":
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Acceso restringido",
                 "No tiene permisos para modificar el APU."
@@ -1132,6 +1150,7 @@ class APUView:
 
         if self.partida_id is None:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "APU",
                 "Debe seleccionar una partida."
@@ -1160,6 +1179,7 @@ class APUView:
 
         if not seleccion:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "APU",
                 "Debe seleccionar un recurso de la tabla."
@@ -1202,6 +1222,7 @@ class APUView:
         if not self.verificar_partida():
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Consulta los recursos activos disponibles
@@ -1211,6 +1232,7 @@ class APUView:
 
         except sqlite3.Error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Error de base de datos",
                 "No fue posible consultar los recursos."
@@ -1243,6 +1265,7 @@ class APUView:
 
         if not disponibles:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "APU",
                 "No existen recursos activos disponibles "
@@ -1347,6 +1370,7 @@ class APUView:
 
         etiqueta_unidad.pack(anchor="w", padx=25)
 
+        # Creamos la etiqueta (etiqueta precio).
         etiqueta_precio = tk.Label(
             formulario,
             text="Precio unitario: -",
@@ -1373,6 +1397,7 @@ class APUView:
             font=FUENTE_NORMAL_NEGRITA
         ).pack(anchor="w", padx=25)
 
+        # Creamos el campo de entrada (entrada cantidad).
         entrada_cantidad = tk.Entry(
             formulario,
             font=FUENTE_ENTRADA
@@ -1421,6 +1446,7 @@ class APUView:
 
             recurso = opciones.get(selector.get())
 
+            # Comprobamos la condición requerida antes de continuar.
             if recurso is None:
                 return
 
@@ -1435,6 +1461,7 @@ class APUView:
                 text=f"Precio unitario: {self.formatear_moneda(precio)}"
             )
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Permite ingresar cantidades decimales
@@ -1454,6 +1481,7 @@ class APUView:
 
                 subtotal = cantidad * precio
 
+                # Comprobamos la condición requerida antes de continuar.
                 if not math.isfinite(subtotal):
                     raise ValueError
 
@@ -1478,6 +1506,7 @@ class APUView:
             actualizar_datos
         )
 
+        # Asociamos el evento de la interfaz con su función de respuesta.
         entrada_cantidad.bind(
             "<KeyRelease>",
             actualizar_datos
@@ -1503,8 +1532,10 @@ class APUView:
 
             recurso = opciones.get(selector.get())
 
+            # Comprobamos la condición requerida antes de continuar.
             if recurso is None:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showwarning(
                     "APU",
                     "Debe seleccionar un recurso.",
@@ -1513,6 +1544,7 @@ class APUView:
 
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Convierte el texto ingresado en un
@@ -1536,6 +1568,7 @@ class APUView:
 
             except (ValueError, OverflowError):
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Cantidad inválida",
                     "Ingrese una cantidad numérica positiva "
@@ -1545,6 +1578,7 @@ class APUView:
 
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Registra la asociación utilizando
@@ -1559,6 +1593,7 @@ class APUView:
 
             except sqlite3.Error:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Error de base de datos",
                     "No fue posible agregar el recurso al APU.",
@@ -1573,6 +1608,7 @@ class APUView:
 
             if not resultado:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "No se pudo agregar",
                     "Verifique que el recurso y la partida "
@@ -1583,6 +1619,7 @@ class APUView:
 
                 return
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "APU",
                 "Recurso agregado correctamente.",
@@ -1637,6 +1674,7 @@ class APUView:
 
         detalle = self.obtener_seleccion()
 
+        # Comprobamos la condición requerida antes de continuar.
         if detalle is None:
             return
 
@@ -1648,6 +1686,7 @@ class APUView:
 
         if detalle[9] == 0:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Recurso inactivo",
                 "Debe activar el recurso desde el maestro "
@@ -1808,6 +1847,7 @@ class APUView:
 
         def actualizar_subtotal(event=None):
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Convierte el texto ingresado en un
@@ -1828,6 +1868,7 @@ class APUView:
 
                 nuevo_subtotal = cantidad * precio
 
+                # Comprobamos la condición requerida antes de continuar.
                 if not math.isfinite(nuevo_subtotal):
                     raise ValueError
 
@@ -1864,6 +1905,7 @@ class APUView:
             if not self.verificar_permiso():
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 cantidad = float(
@@ -1884,6 +1926,7 @@ class APUView:
 
             except (ValueError, OverflowError):
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Cantidad inválida",
                     "Ingrese una cantidad numérica positiva "
@@ -1898,6 +1941,7 @@ class APUView:
 
             if cantidad == cantidad_actual:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showinfo(
                     "APU",
                     "La cantidad no ha sido modificada.",
@@ -1906,6 +1950,7 @@ class APUView:
 
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Actualiza exclusivamente la cantidad
@@ -1921,6 +1966,7 @@ class APUView:
 
             except sqlite3.Error:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Error de base de datos",
                     "No fue posible actualizar la cantidad.",
@@ -1934,6 +1980,7 @@ class APUView:
 
             if not resultado:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "No se pudo actualizar",
                     "Verifique que la asociación exista "
@@ -1943,6 +1990,7 @@ class APUView:
 
                 return
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "APU",
                 "Cantidad actualizada correctamente.",
@@ -1999,6 +2047,7 @@ class APUView:
 
         detalle = self.obtener_seleccion()
 
+        # Comprobamos la condición requerida antes de continuar.
         if detalle is None:
             return
 
@@ -2033,6 +2082,7 @@ class APUView:
         if not confirmar:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Ejecuta la función encargada de eliminar
@@ -2062,6 +2112,7 @@ class APUView:
 
         if not resultado:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "No se pudo eliminar",
                 "La asociación no existe o no pudo eliminarse."

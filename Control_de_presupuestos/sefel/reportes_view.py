@@ -14,8 +14,10 @@ from .reportes import (
 )
 
 
+# Vista o componente ReportesView del sistema.
 class ReportesView:
 
+    # Inicializamos los atributos y la configuración de la instancia.
     def __init__(self, ventana, usuario, rol):
 
         self.ventana = ventana
@@ -38,6 +40,7 @@ class ReportesView:
 
         self.ventana.configure(bg=COLOR_FONDO)
 
+        # Creamos el contenedor (cabecera).
         cabecera = tk.Frame(
             self.ventana,
             bg=COLOR_PRINCIPAL
@@ -181,6 +184,7 @@ class ReportesView:
 
         for titulo, descripcion, comando in opciones:
 
+            # Creamos el contenedor (tarjeta).
             tarjeta = tk.Frame(
                 contenido,
                 bg=COLOR_BLANCO,
@@ -193,6 +197,7 @@ class ReportesView:
                 pady=5
             )
 
+            # Creamos el contenedor (informacion).
             informacion = tk.Frame(
                 tarjeta,
                 bg=COLOR_BLANCO
@@ -291,13 +296,16 @@ class ReportesView:
             initialfile=nombre
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not ruta:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             funcion(ruta, *argumentos)
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Reportes",
                 "Reporte generado correctamente."
@@ -305,6 +313,7 @@ class ReportesView:
 
         except Exception as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Error al generar reporte",
                 str(error)
@@ -327,8 +336,10 @@ class ReportesView:
         o una cotización antes de generar su reporte.
         """
 
+        # Comprobamos la condición requerida antes de continuar.
         if not registros:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Reportes",
                 "No existen registros disponibles."
@@ -336,6 +347,7 @@ class ReportesView:
 
             return
 
+        # Creamos la ventana secundaria (formulario).
         formulario = tk.Toplevel(self.ventana)
 
         formulario.title(titulo)
@@ -349,6 +361,7 @@ class ReportesView:
             font=FUENTE_SUBTITULO
         ).pack(pady=15)
 
+        # Creamos el selector (selector).
         selector = ttk.Combobox(
             formulario,
             values=etiquetas,
@@ -359,6 +372,7 @@ class ReportesView:
         selector.pack(padx=15)
         selector.current(0)
 
+        # Procesamos la confirmación del usuario.
         def confirmar():
 
             registro = registros[selector.current()]
@@ -394,8 +408,10 @@ class ReportesView:
 
     def exportar_apu(self):
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
+            # Obtenemos partidas.
             partidas = api.obtener_partidas()
 
             etiquetas = [
@@ -403,6 +419,7 @@ class ReportesView:
                 for fila in partidas
             ]
 
+            # Ejecutamos la generación solicitada.
             def generar(partida):
 
                 self.guardar_reporte(
@@ -421,6 +438,7 @@ class ReportesView:
 
         except Exception as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Reportes",
                 str(error)
@@ -445,8 +463,10 @@ class ReportesView:
 
     def exportar_presupuesto(self):
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
+            # Obtenemos cotizaciones.
             cotizaciones = api.obtener_cotizaciones()
 
             etiquetas = [
@@ -454,6 +474,7 @@ class ReportesView:
                 for fila in cotizaciones
             ]
 
+            # Ejecutamos la generación solicitada.
             def generar(cotizacion):
 
                 self.guardar_reporte(
@@ -471,6 +492,7 @@ class ReportesView:
 
         except Exception as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Reportes",
                 str(error)
@@ -498,30 +520,35 @@ class ReportesView:
 
         MainView(self.ventana, self.usuario, self.rol)
 
+    # Abrimos la vista de recursos.
     def ir_recursos(self):
 
         from .resources_view import ResourcesView
 
         ResourcesView(self.ventana, self.usuario, self.rol)
 
+    # Abrimos la vista de partidas.
     def ir_partidas(self):
 
         from .partidas_view import PartidasView
 
         PartidasView(self.ventana, self.usuario, self.rol)
 
+    # Abrimos la vista de APU.
     def ir_apu(self):
 
         from .apu_view import APUView
 
         APUView(self.ventana, self.usuario, self.rol)
 
+    # Abrimos la vista de gastos.
     def ir_gastos(self):
 
         from .expenses_view import ExpensesView
 
         ExpensesView(self.ventana, self.usuario, self.rol)
 
+    # Abrimos la vista de comparacion.
     def ir_comparacion(self):
 
         from .compare_view import CompareView
@@ -542,10 +569,12 @@ class ReportesView:
             self.rol
         )
 
+    # Cerramos sesion.
     def cerrar_sesion(self):
 
         from .login import LoginView
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             api.logout()

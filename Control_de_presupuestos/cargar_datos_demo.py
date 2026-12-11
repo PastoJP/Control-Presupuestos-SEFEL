@@ -159,6 +159,7 @@ def cargar_datos_demo():
 
     crear_tablas_cotizaciones()
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         conexion.execute("BEGIN IMMEDIATE")
@@ -171,6 +172,7 @@ def cargar_datos_demo():
             )
         """)
 
+        # Recuperamos el resultado de la consulta.
         existente = conexion.execute("""
             SELECT identificador
             FROM cargas_demo
@@ -227,6 +229,7 @@ def cargar_datos_demo():
                     WHERE codigo = ?
                 """, (codigo_r,)).fetchone()
 
+                # Comprobamos la condición requerida antes de continuar.
                 if fila is None:
 
                     cursor = conexion.execute("""
@@ -333,6 +336,7 @@ def cargar_datos_demo():
 
         for detalle in detalles:
 
+            # Insertamos los datos en la base de datos.
             conexion.execute("""
                 INSERT INTO cotizacion_detalle (
                     cotizacion_id,
@@ -365,6 +369,7 @@ def cargar_datos_demo():
 
 if __name__ == "__main__":
 
+    # Comprobamos la condición requerida antes de continuar.
     if not (BASE_DIR / "servidor.db").exists():
 
         print("Primero debe inicializar el servidor SEFEL.")

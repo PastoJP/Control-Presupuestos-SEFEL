@@ -28,9 +28,11 @@ def verificar_integridad(ruta):
     y que sus relaciones sean válidas.
     """
 
+    # Comprobamos la condición requerida antes de continuar.
     if not ruta.is_file():
         return False
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
 
         with sqlite3.connect(
@@ -38,10 +40,12 @@ def verificar_integridad(ruta):
             uri=True
         ) as conexion:
 
+            # Recuperamos el resultado de la consulta.
             integridad = conexion.execute(
                 "PRAGMA integrity_check"
             ).fetchall()
 
+            # Recuperamos el resultado de la consulta.
             relaciones = conexion.execute(
                 "PRAGMA foreign_key_check"
             ).fetchall()
@@ -107,6 +111,7 @@ def crear_respaldo():
     Genera un respaldo identificado por fecha y hora.
     """
 
+    # Comprobamos la condición requerida antes de continuar.
     if not BASE_DATOS.is_file():
 
         raise FileNotFoundError(
@@ -129,6 +134,7 @@ def crear_respaldo():
 
     copiar_base(BASE_DATOS, destino)
 
+    # Comprobamos la condición requerida antes de continuar.
     if not verificar_integridad(destino):
 
         destino.unlink(missing_ok=True)
@@ -161,6 +167,7 @@ def restaurar_respaldo():
         reverse=True
     )
 
+    # Comprobamos la condición requerida antes de continuar.
     if not archivos:
 
         print("No existen respaldos disponibles.")
@@ -172,12 +179,14 @@ def restaurar_respaldo():
 
         print(f"{numero}. {archivo.name}")
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
 
         seleccion = int(
             input("\nSeleccione un respaldo: ")
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not 1 <= seleccion <= len(archivos):
 
             print("Selección inválida.")
@@ -190,6 +199,7 @@ def restaurar_respaldo():
         print("Debe ingresar un número.")
         return
 
+    # Comprobamos la condición requerida antes de continuar.
     if not verificar_integridad(respaldo):
 
         print("El respaldo no es válido.")
@@ -237,6 +247,7 @@ def restaurar_respaldo():
         print("Existe una restauración temporal anterior.")
         return
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
 
         copiar_base(respaldo, temporal)
@@ -255,10 +266,12 @@ def restaurar_respaldo():
 
             if "sesiones_api" in tablas:
 
+                # Eliminamos los registros correspondientes.
                 conexion.execute(
                     "DELETE FROM sesiones_api"
                 )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not verificar_integridad(temporal):
 
             raise RuntimeError(
@@ -296,6 +309,7 @@ def menu():
 
         opcion = input("\nSeleccione una opción: ")
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             if opcion == "1":
@@ -329,6 +343,7 @@ def menu():
             print(f"Error: {error}")
 
 
+# Ejecutamos el programa únicamente cuando se inicia este archivo directamente.
 if __name__ == "__main__":
 
     menu()

@@ -23,8 +23,10 @@ from .cliente_api import (
 )
 
 
+# Vista o componente MainView del sistema.
 class MainView:
 
+    # Inicializamos los atributos y la configuración de la instancia.
     def __init__(self,ventana,usuario="Administración",rol="administrador"):
         self.ventana = ventana
         self.usuario = usuario
@@ -35,14 +37,17 @@ class MainView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.filtrar_obras())
 
+    # Limpiamos ventana.
     def limpiar_ventana(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
         self.crear_barra_superior()
         self.crear_cuerpo()
 
+    # Creamos barra superior.
     def crear_barra_superior(self):
         barra_superior = tk.Frame(
             self.ventana,
@@ -53,6 +58,7 @@ class MainView:
         barra_superior.pack(fill="x")
         barra_superior.pack_propagate(False)
 
+        # Creamos la etiqueta (titulo).
         titulo = tk.Label(
             barra_superior,
             text="SEFEL | Control de presupuestos y gastos",
@@ -66,6 +72,7 @@ class MainView:
             padx=25
         )
 
+        # Creamos la etiqueta (texto app).
         texto_app = tk.Label(
             barra_superior,
             text="Aplicación de escritorio",
@@ -79,6 +86,7 @@ class MainView:
             padx=25
         )
 
+    # Creamos cuerpo.
     def crear_cuerpo(self):
         cuerpo = tk.Frame(
             self.ventana,
@@ -93,8 +101,10 @@ class MainView:
         self.crear_menu_lateral(cuerpo)
         self.crear_contenido_principal(cuerpo)
 
+    # Creamos menu lateral.
     def crear_menu_lateral(self, cuerpo):
 
+        # Creamos el contenedor (menu).
         menu = tk.Frame(
             cuerpo,
             bg=COLOR_BLANCO,
@@ -108,6 +118,7 @@ class MainView:
 
         menu.pack_propagate(False)
 
+        # Creamos la etiqueta (titulo menu).
         titulo_menu = tk.Label(
             menu,
             text="MENÚ PRINCIPAL",
@@ -153,6 +164,7 @@ class MainView:
                 else FUENTE_NORMAL
             )
 
+            # Creamos el botón (boton).
             boton = tk.Button(
                 menu,
                 text=texto,
@@ -171,6 +183,7 @@ class MainView:
                 fill="x"
             )
 
+        # Creamos el contenedor (espacio).
         espacio = tk.Frame(
             menu,
             bg=COLOR_BLANCO
@@ -181,6 +194,7 @@ class MainView:
             expand=True
         )
 
+        # Creamos el contenedor (linea).
         linea = tk.Frame(
             menu,
             bg=COLOR_LINEA,
@@ -192,6 +206,7 @@ class MainView:
             padx=15
         )
 
+        # Creamos la etiqueta (usuario).
         usuario = tk.Label(
             menu,
             text=f"Usuario: {self.usuario}",
@@ -227,6 +242,7 @@ class MainView:
             pady=(0, 20)
         )
 
+    # Creamos contenido principal.
     def crear_contenido_principal(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -241,6 +257,7 @@ class MainView:
             pady=25
         )
 
+        # Creamos la etiqueta (titulo).
         titulo = tk.Label(
             contenido,
             text="PANTALLA PRINCIPAL · OBRAS",
@@ -253,6 +270,7 @@ class MainView:
             anchor="w"
         )
 
+        # Creamos el contenedor (linea).
         linea = tk.Frame(
             contenido,
             bg=COLOR_LINEA,
@@ -264,6 +282,7 @@ class MainView:
             pady=(8, 8)
         )
 
+        # Creamos la etiqueta (subtitulo).
         subtitulo = tk.Label(
             contenido,
             text="Listado de obras registradas",
@@ -279,6 +298,7 @@ class MainView:
 
         self.crear_panel_obras(contenido)
 
+    # Creamos panel obras.
     def crear_panel_obras(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -294,6 +314,7 @@ class MainView:
             expand=True
         )
 
+        # Creamos la etiqueta (label buscar).
         label_buscar = tk.Label(
             panel,
             text="Buscar obra",
@@ -306,6 +327,7 @@ class MainView:
             anchor="w"
         )
 
+        # Creamos el contenedor (fila busqueda).
         fila_busqueda = tk.Frame(
             panel,
             bg=COLOR_BLANCO
@@ -316,6 +338,7 @@ class MainView:
             pady=(5, 20)
         )
 
+        # Creamos el campo de entrada (entrada busqueda).
         self.entrada_busqueda = tk.Entry(
             fila_busqueda,
             font=FUENTE_ENTRADA
@@ -328,11 +351,13 @@ class MainView:
             ipady=5
         )
 
+        # Asociamos el evento de la interfaz con su función de respuesta.
         self.entrada_busqueda.bind(
             "<KeyRelease>",
             self.filtrar_obras
         )
 
+        # Creamos el botón (boton nueva obra).
         boton_nueva_obra = tk.Button(
             fila_busqueda,
             text="+ Nueva obra",
@@ -346,6 +371,7 @@ class MainView:
             width=15
         )
 
+        # Comprobamos el rol antes de continuar con la operación.
         if self.rol != "gerencia":
             boton_nueva_obra.pack(
                 side="right",
@@ -360,6 +386,7 @@ class MainView:
             "accion"
         )
 
+        # Creamos la tabla (tabla).
         self.tabla = ttk.Treeview(
             panel,
             columns=columnas,
@@ -421,6 +448,7 @@ class MainView:
             self.ver_costos
         )
 
+        # Creamos la etiqueta (mensaje).
         mensaje = tk.Label(
             panel,
             text="Seleccione una obra y haga doble clic para consultar sus costos.",
@@ -436,6 +464,7 @@ class MainView:
 
         self.cargar_obras()
 
+    # Abrimos nueva obra.
     def abrir_nueva_obra(self):
         ObraForm(
             self.ventana,
@@ -443,11 +472,13 @@ class MainView:
             self.cargar_obras
         )
 
+    # Cargamos obras.
     def cargar_obras(self, filtro=""):
 
         for registro in self.tabla.get_children():
             self.tabla.delete(registro)
 
+        # Obtenemos obras.
         obras = obtener_obras()
 
         filtro = filtro.lower().strip()
@@ -457,12 +488,15 @@ class MainView:
             obra_id = obra[0]
             nombre = obra[1]
 
+            # Comprobamos la condición requerida antes de continuar.
             if filtro == "" or filtro in nombre.lower():
 
+                # Obtenemos total presupuesto obra.
                 presupuesto = obtener_total_presupuesto_obra(
                     obra_id
                 )
 
+                # Obtenemos total gastos obra.
                 gastos = obtener_total_gastos_obra(
                     obra_id
                 )
@@ -478,8 +512,10 @@ class MainView:
                     )
                 )
 
+    # Filtramos obras.
     def filtrar_obras(self, event=None):
 
+        # Recuperamos el valor ingresado en texto busqueda.
         texto_busqueda = self.entrada_busqueda.get()
 
         self.cargar_obras(texto_busqueda)
@@ -488,6 +524,7 @@ class MainView:
 
         seleccion = self.tabla.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
             return
 
@@ -497,6 +534,7 @@ class MainView:
 
         valores = item["values"]
 
+        # Comprobamos la condición requerida antes de continuar.
         if not valores:
             return
 
@@ -538,6 +576,7 @@ class MainView:
             self.usuario,
             self.rol
         )
+    # Abrimos la vista de partidas.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -557,6 +596,7 @@ class MainView:
             self.rol
         )
 
+    # Abrimos la vista de presupuestos.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -566,6 +606,7 @@ class MainView:
             self.rol
         )
 
+    # Abrimos la vista de gastos.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -575,6 +616,7 @@ class MainView:
             self.rol
         )
 
+    # Abrimos la vista de comparacion.
     def ir_comparacion(self):
         from .compare_view import CompareView
 
@@ -606,6 +648,7 @@ class MainView:
         # para permitir el ingreso de otro usuario.
 
         from .cliente_api import logout, ErrorAPI
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             logout()
         except ErrorAPI:

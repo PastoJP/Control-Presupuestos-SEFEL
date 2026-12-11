@@ -14,13 +14,16 @@ from .styles import (
 from .cliente_api import agregar_obra
 
 
+# Vista o componente ObraForm del sistema.
 class ObraForm:
 
+    # Inicializamos los atributos y la configuración de la instancia.
     def __init__(self, ventana_principal, usuario, al_guardar):
         self.ventana_principal = ventana_principal
         self.usuario = usuario
         self.al_guardar = al_guardar
 
+        # Creamos la ventana secundaria (ventana).
         self.ventana = tk.Toplevel()
         self.ventana.title("Registrar obra")
         self.ventana.geometry("450x320")
@@ -28,8 +31,10 @@ class ObraForm:
 
         self.crear_interfaz()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
 
+        # Creamos el contenedor (contenedor).
         contenedor = tk.Frame(
             self.ventana,
             bg=COLOR_BLANCO,
@@ -69,6 +74,7 @@ class ObraForm:
             font=FUENTE_NORMAL_NEGRITA
         ).pack(anchor="w")
 
+        # Creamos el campo de entrada (entrada nombre).
         self.entrada_nombre = tk.Entry(
             contenedor,
             font=FUENTE_ENTRADA
@@ -88,6 +94,7 @@ class ObraForm:
             font=FUENTE_NORMAL_NEGRITA
         ).pack(anchor="w")
 
+        # Creamos el campo de entrada (entrada descripcion).
         self.entrada_descripcion = tk.Entry(
             contenedor,
             font=FUENTE_ENTRADA
@@ -99,6 +106,7 @@ class ObraForm:
             pady=(5, 20)
         )
 
+        # Creamos el contenedor (botones).
         botones = tk.Frame(
             contenedor,
             bg=COLOR_BLANCO
@@ -130,11 +138,13 @@ class ObraForm:
             side="right"
         )
 
+    # Procesamos los datos y ejecutamos el guardado correspondiente.
     def guardar(self):
 
         nombre = self.entrada_nombre.get().strip()
         descripcion = self.entrada_descripcion.get().strip()
 
+        # Comprobamos la condición requerida antes de continuar.
         if nombre == "":
             messagebox.showerror(
                 "Dato requerido",
@@ -147,6 +157,7 @@ class ObraForm:
             descripcion
         )
 
+        # Informamos al usuario del resultado de la operación.
         messagebox.showinfo(
             "Obra registrada",
             "La obra se guardó correctamente."

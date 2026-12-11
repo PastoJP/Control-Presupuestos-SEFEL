@@ -37,6 +37,7 @@ from .cliente_api import (
 )
 
 
+# Vista o componente ResourcesView del sistema.
 class ResourcesView:
 
     # ==================================================
@@ -80,6 +81,7 @@ class ResourcesView:
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
 
         # Organiza la pantalla en tres secciones:
@@ -87,6 +89,7 @@ class ResourcesView:
 
         self.crear_barra_superior()
 
+        # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -294,6 +297,7 @@ class ResourcesView:
                 font=FUENTE_NORMAL_NEGRITA
             ).pack(anchor="w", pady=(0, 10))
 
+        # Creamos el contenedor (panel).
         panel = tk.Frame(
             contenido,
             bg=COLOR_BLANCO,
@@ -330,6 +334,7 @@ class ResourcesView:
             font=FUENTE_NORMAL_NEGRITA
         ).pack(anchor="w")
 
+        # Creamos el campo de entrada (entrada busqueda).
         self.entrada_busqueda = tk.Entry(
             panel,
             font=FUENTE_ENTRADA
@@ -350,6 +355,7 @@ class ResourcesView:
             self.filtrar_recursos
         )
 
+    # Filtramos recursos.
     def filtrar_recursos(self, event=None):
 
         # Obtiene el texto ingresado y actualiza la tabla
@@ -363,6 +369,7 @@ class ResourcesView:
 
     def crear_botones(self, panel):
 
+        # Creamos el contenedor (fila).
         fila = tk.Frame(
             panel,
             bg=COLOR_BLANCO
@@ -421,6 +428,7 @@ class ResourcesView:
             "estado"
         )
 
+        # Creamos la tabla (tabla).
         self.tabla = ttk.Treeview(
             contenedor,
             columns=columnas,
@@ -462,6 +470,7 @@ class ResourcesView:
             command=self.tabla.yview
         )
 
+        # Creamos la barra de desplazamiento (barra horizontal).
         barra_horizontal = ttk.Scrollbar(
             contenedor,
             orient="horizontal",
@@ -487,6 +496,7 @@ class ResourcesView:
             background="#EEEEEE"
         )
 
+        # Creamos la etiqueta (etiqueta total).
         self.etiqueta_total = tk.Label(
             panel,
             bg=COLOR_BLANCO,
@@ -499,6 +509,7 @@ class ResourcesView:
             pady=(10, 0)
         )
 
+    # Cargamos recursos.
     def cargar_recursos(self):
 
         # Elimina las filas visibles de la tabla.
@@ -509,6 +520,7 @@ class ResourcesView:
 
         texto = self.entrada_busqueda.get().strip()
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Si existe texto, consulta las coincidencias.
@@ -521,6 +533,7 @@ class ResourcesView:
 
         except sqlite3.Error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Recursos",
                 "No fue posible consultar los recursos."
@@ -584,6 +597,7 @@ class ResourcesView:
 
         if self.rol != "administrador":
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Acceso restringido",
                 "No tiene permisos para modificar recursos."
@@ -593,6 +607,7 @@ class ResourcesView:
 
         return True
 
+    # Obtenemos seleccion.
     def obtener_seleccion(self):
 
         # Comprueba que exista una fila seleccionada
@@ -600,8 +615,10 @@ class ResourcesView:
 
         seleccion = self.tabla.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Recursos",
                 "Debe seleccionar un recurso de la tabla."
@@ -625,6 +642,7 @@ class ResourcesView:
         if self.verificar_permiso():
             self.abrir_formulario()
 
+    # Editamos recurso.
     def editar_recurso(self):
 
         # Recupera los datos del recurso seleccionado
@@ -633,11 +651,14 @@ class ResourcesView:
         if not self.verificar_permiso():
             return
 
+        # Obtenemos seleccion.
         recurso = self.obtener_seleccion()
 
+        # Comprobamos la condición requerida antes de continuar.
         if recurso is not None:
             self.abrir_formulario(recurso)
 
+    # Abrimos formulario.
     def abrir_formulario(self, recurso=None):
 
         # Toplevel crea una ventana secundaria sin cerrar
@@ -699,6 +720,7 @@ class ResourcesView:
 
             else:
 
+                # Creamos el campo de entrada (entrada).
                 entrada = tk.Entry(
                     formulario,
                     font=FUENTE_ENTRADA
@@ -739,6 +761,7 @@ class ResourcesView:
 
         def guardar():
 
+            # Comprobamos la condición requerida antes de continuar.
             if not self.verificar_permiso():
                 return
 
@@ -759,6 +782,7 @@ class ResourcesView:
                 precio_texto
             )):
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Datos incompletos",
                     "Debe completar todos los campos.",
@@ -772,6 +796,7 @@ class ResourcesView:
 
             if categoria not in self.categorias:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Categoría inválida",
                     "Debe seleccionar una categoría válida.",
@@ -780,6 +805,7 @@ class ResourcesView:
 
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Convierte el precio ingresado a un número.
@@ -791,6 +817,7 @@ class ResourcesView:
 
             except ValueError:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Precio inválido",
                     "El precio debe ser un valor numérico.",
@@ -805,6 +832,7 @@ class ResourcesView:
 
             if not math.isfinite(precio) or precio < 0:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Precio inválido",
                     "Debe ingresar un precio válido y no negativo.",
@@ -813,6 +841,7 @@ class ResourcesView:
 
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Si existe un recurso seleccionado,
@@ -842,6 +871,7 @@ class ResourcesView:
 
             except sqlite3.Error:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Error de base de datos",
                     "No fue posible guardar el recurso.",
@@ -856,6 +886,7 @@ class ResourcesView:
 
             if not resultado:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "No se pudo guardar",
                     "Verifique que el código no esté duplicado "
@@ -865,6 +896,7 @@ class ResourcesView:
 
                 return
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Recursos",
                 "El recurso se guardó correctamente.",
@@ -910,6 +942,7 @@ class ResourcesView:
 
         self.cambiar_estado(1)
 
+    # Cambiamos estado.
     def cambiar_estado(self, nuevo_estado):
 
         # Centraliza las operaciones de cambio de estado
@@ -918,8 +951,10 @@ class ResourcesView:
         if not self.verificar_permiso():
             return
 
+        # Obtenemos seleccion.
         recurso = self.obtener_seleccion()
 
+        # Comprobamos la condición requerida antes de continuar.
         if recurso is None:
             return
 
@@ -932,6 +967,7 @@ class ResourcesView:
 
         if estado_actual == nuevo_estado:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Recursos",
                 "El recurso ya se encuentra en ese estado."
@@ -949,9 +985,11 @@ class ResourcesView:
             f"¿Desea {accion} el recurso {nombre}?"
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not confirmar:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             if nuevo_estado == 1:
@@ -961,6 +999,7 @@ class ResourcesView:
 
         except sqlite3.Error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Recursos",
                 "No fue posible modificar el estado."
@@ -972,6 +1011,7 @@ class ResourcesView:
 
             self.cargar_recursos()
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Recursos",
                 "Estado actualizado correctamente."
@@ -979,6 +1019,7 @@ class ResourcesView:
 
         else:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Recursos",
                 "No fue posible actualizar el recurso."
@@ -1002,6 +1043,7 @@ class ResourcesView:
             self.rol
         )
 
+    # Abrimos la vista de partidas.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1021,6 +1063,7 @@ class ResourcesView:
             self.rol
         )
 
+    # Abrimos la vista de presupuestos.
     def ir_presupuestos(self):
 
         from .budget_view import BudgetView
@@ -1031,6 +1074,7 @@ class ResourcesView:
             self.rol
         )
 
+    # Abrimos la vista de gastos.
     def ir_gastos(self):
 
         from .expenses_view import ExpensesView
@@ -1041,6 +1085,7 @@ class ResourcesView:
             self.rol
         )
 
+    # Abrimos la vista de comparacion.
     def ir_comparacion(self):
 
         from .compare_view import CompareView
@@ -1051,6 +1096,7 @@ class ResourcesView:
             rol=self.rol
         )
 
+    # Cerramos sesion.
     def cerrar_sesion(self):
 
         # Elimina la interfaz actual y devuelve al usuario
@@ -1061,6 +1107,7 @@ class ResourcesView:
         self.limpiar()
 
         from .cliente_api import logout, ErrorAPI
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             logout()
         except ErrorAPI:

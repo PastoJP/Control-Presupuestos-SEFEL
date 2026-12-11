@@ -3,8 +3,10 @@ from tkinter import messagebox
 from sefel.login import LoginView
 from sefel.cliente_api import ErrorAPI
 
+# Iniciamos el punto de entrada de la aplicación.
 def main():
     ventana=tk.Tk()
+    # Gestionamos las excepciones producidas por los eventos de la interfaz.
     def error(tipo, valor, traza):
         if isinstance(valor,ErrorAPI): messagebox.showerror("Comunicación SEFEL",str(valor))
         else: ventana._report_exception_original(tipo,valor,traza)
@@ -13,4 +15,5 @@ def main():
     LoginView(ventana)
     ventana.mainloop()
 
+# Ejecutamos el programa únicamente cuando se inicia este archivo directamente.
 if __name__ == "__main__": main()

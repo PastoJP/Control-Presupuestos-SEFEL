@@ -29,6 +29,7 @@ if ruta_servidor.name != "servidor.db":
 
 cantidad_inicial = len(obtener_obras())
 
+# Controlamos las excepciones que puedan producirse durante la operación.
 try:
     # Registra una obra utilizando las funciones existentes.
     agregar_obra(nombre, "Prueba de persistencia")
@@ -39,6 +40,7 @@ try:
 
     guardada = any(obra[1] == nombre for obra in obras)
 
+    # Comprobamos la condición requerida antes de continuar.
     if not guardada:
         raise RuntimeError("La obra no fue almacenada.")
 
@@ -53,6 +55,7 @@ try:
         uri=True
     )
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         resultado = conexion.execute(
             "SELECT COUNT(*) FROM obras WHERE nombre = ?",
@@ -71,12 +74,14 @@ finally:
     # Elimina únicamente la obra temporal creada para la prueba.
     conexion = obtener_conexion()
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         conexion.execute(
             "DELETE FROM obras WHERE nombre = ?",
             (nombre,)
         )
 
+        # Confirmamos los cambios de la transacción.
         conexion.commit()
 
     finally:

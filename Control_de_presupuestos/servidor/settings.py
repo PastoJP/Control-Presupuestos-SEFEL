@@ -27,6 +27,7 @@ SECRET_KEY = os.environ.get("SEFEL_SECRET_KEY") or get_random_secret_key()
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
+# Definimos la configuración de allowed hosts.
 ALLOWED_HOSTS = os.environ.get("SEFEL_HOSTS", "127.0.0.1,localhost").split(",")
 
 
@@ -41,6 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 ]
 
+# Definimos la configuración de middleware.
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -51,8 +53,10 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
+# Definimos la configuración de root urlconf.
 ROOT_URLCONF = 'servidor.urls'
 
+# Definimos la configuración de templates.
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
@@ -68,6 +72,7 @@ TEMPLATES = [
     },
 ]
 
+# Definimos la configuración de wsgi application.
 WSGI_APPLICATION = 'servidor.wsgi.application'
 
 
@@ -125,10 +130,13 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
+# Definimos la configuración de time zone.
 TIME_ZONE = 'UTC'
 
+# Definimos la configuración de use i18n.
 USE_I18N = True
 
+# Definimos la configuración de use tz.
 USE_TZ = True
 
 

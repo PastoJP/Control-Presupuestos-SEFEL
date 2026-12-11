@@ -29,6 +29,7 @@ def verificar_servicio(puerto):
 
     url = f"http://{HOST}:{puerto}/api/estado/"
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         with urllib.request.urlopen(url, timeout=2) as respuesta:
             return respuesta.status == 200

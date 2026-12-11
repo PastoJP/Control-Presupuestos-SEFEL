@@ -19,11 +19,14 @@ from .cliente_api import (
     obtener_resumen_partidas_obra
 )
 
+# Definimos la configuración de color deficit.
 COLOR_DEFICIT = "#f37681"
 
 
+# Vista o componente CompareView del sistema.
 class CompareView:
 
+    # Inicializamos los atributos y la configuración de la instancia.
     def __init__(
         self,
         ventana,
@@ -47,9 +50,11 @@ class CompareView:
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
+        # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -59,6 +64,7 @@ class CompareView:
         self.crear_menu(cuerpo)
         self.crear_contenido(cuerpo)
 
+    # Creamos barra superior.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -84,6 +90,7 @@ class CompareView:
             font=("Arial", 9)
         ).pack(side="right", padx=25)
 
+    # Creamos menu.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -192,6 +199,7 @@ class CompareView:
             pady=(0, 20)
         )
 
+    # Creamos contenido.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -223,6 +231,7 @@ class CompareView:
         self.crear_panel_detalle(contenido)
         self.cargar_comparacion()
 
+    # Creamos panel resumen.
     def crear_panel_resumen(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -250,6 +259,7 @@ class CompareView:
             font=FUENTE_NORMAL_NEGRITA
         ).pack(anchor="w")
 
+        # Creamos el campo de entrada (entrada busqueda).
         self.entrada_busqueda = tk.Entry(
             panel,
             font=FUENTE_ENTRADA
@@ -265,6 +275,7 @@ class CompareView:
             "estado"
         )
 
+        # Creamos la tabla (tabla).
         self.tabla = ttk.Treeview(
             panel,
             columns=columnas,
@@ -298,6 +309,7 @@ class CompareView:
             foreground="black"
         )
 
+        # Asociamos el evento de la interfaz con su función de respuesta.
         self.tabla.bind("<<TreeviewSelect>>", self.seleccionar_obra)
 
         tk.Label(
@@ -309,6 +321,7 @@ class CompareView:
         ).pack(anchor="w", pady=(10, 0))
 
 
+    # Creamos panel detalle.
     def crear_panel_detalle(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -320,6 +333,7 @@ class CompareView:
         )
         panel.pack(fill="both", expand=True)
 
+        # Creamos la etiqueta (titulo detalle).
         self.titulo_detalle = tk.Label(
             panel,
             text="Detalle por partida",
@@ -336,6 +350,7 @@ class CompareView:
             "diferencia"
         )
 
+        # Creamos la tabla (tabla detalle).
         self.tabla_detalle = ttk.Treeview(
             panel,
             columns=columnas,
@@ -367,6 +382,7 @@ class CompareView:
             foreground="black"
         )
 
+        # Creamos la etiqueta (label totales).
         self.label_totales = tk.Label(
             panel,
             text="Seleccione una obra para visualizar sus partidas.",
@@ -378,12 +394,14 @@ class CompareView:
         )
         self.label_totales.pack(anchor="e", pady=(10, 0))
 
+    # Cargamos comparacion.
     def cargar_comparacion(self, filtro=""):
         for registro in self.tabla.get_children():
             self.tabla.delete(registro)
 
         self.ids_obras.clear()
 
+        # Obtenemos resumen costos.
         datos = obtener_resumen_costos()
         filtro = filtro.lower().strip()
 
@@ -396,6 +414,7 @@ class CompareView:
             presupuesto = dato[2]
             gastos = dato[3]
 
+            # Comprobamos la condición requerida antes de continuar.
             if filtro and filtro not in nombre.lower():
                 continue
 
@@ -426,9 +445,11 @@ class CompareView:
 
             self.ids_obras[fila] = obra_id
 
+            # Comprobamos la condición requerida antes de continuar.
             if primera_fila is None:
                 primera_fila = fila
 
+            # Comprobamos la condición requerida antes de continuar.
             if self.obra_seleccionada is not None and nombre == self.obra_seleccionada:
                 fila_seleccionada = fila
 
@@ -440,15 +461,18 @@ class CompareView:
             self.tabla.see(fila_a_seleccionar)
             self.seleccionar_obra()
 
+    # Seleccionamos obra.
     def seleccionar_obra(self, event=None):
         seleccion = self.tabla.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
             return
 
         fila = seleccion[0]
         obra_id = self.ids_obras.get(fila)
 
+        # Comprobamos la condición requerida antes de continuar.
         if obra_id is None:
             return
 
@@ -457,16 +481,19 @@ class CompareView:
 
         self.cargar_detalle_partidas(obra_id, nombre_obra)
 
+    # Cargamos detalle partidas.
     def cargar_detalle_partidas(self, obra_id, nombre_obra):
         for registro in self.tabla_detalle.get_children():
             self.tabla_detalle.delete(registro)
 
+        # Obtenemos resumen partidas obra.
         datos = obtener_resumen_partidas_obra(obra_id)
 
         self.titulo_detalle.config(
             text=f"Detalle por partida - {nombre_obra}"
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not datos:
             self.label_totales.config(
                 text="La obra no tiene partidas registradas.",
@@ -516,6 +543,7 @@ class CompareView:
             fg="black"
         )
 
+    # Filtramos comparacion.
     def filtrar_comparacion(self, event=None):
         texto = self.entrada_busqueda.get()
         self.cargar_comparacion(texto)
@@ -541,6 +569,7 @@ class CompareView:
             self.rol
         )
 
+    # Abrimos la vista de partidas.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -560,6 +589,7 @@ class CompareView:
             self.rol
         )
 
+    # Abrimos la vista de obras.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -570,6 +600,7 @@ class CompareView:
         )
 
 
+    # Abrimos la vista de presupuestos.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -580,6 +611,7 @@ class CompareView:
         )
 
 
+    # Abrimos la vista de gastos.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -611,6 +643,7 @@ class CompareView:
         # para permitir el ingreso de otro usuario.
 
         from .cliente_api import logout, ErrorAPI
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             logout()
         except ErrorAPI:

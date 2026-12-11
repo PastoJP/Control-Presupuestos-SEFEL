@@ -7,6 +7,7 @@ import sys
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'servidor.settings')
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:
@@ -18,5 +19,6 @@ def main():
     execute_from_command_line(sys.argv)
 
 
+# Ejecutamos el programa únicamente cuando se inicia este archivo directamente.
 if __name__ == '__main__':
     main()

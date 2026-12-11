@@ -36,6 +36,7 @@ from .cliente_api import (
 )
 
 
+# Vista o componente PartidasView del sistema.
 class PartidasView:
 
     # ==================================================
@@ -71,6 +72,7 @@ class PartidasView:
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
 
         # Divide la interfaz en tres secciones:
@@ -78,6 +80,7 @@ class PartidasView:
 
         self.crear_barra_superior()
 
+        # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -285,6 +288,7 @@ class PartidasView:
                 font=FUENTE_NORMAL_NEGRITA
             ).pack(anchor="w", pady=(0, 10))
 
+        # Creamos el contenedor (panel).
         panel = tk.Frame(
             contenido,
             bg=COLOR_BLANCO,
@@ -321,6 +325,7 @@ class PartidasView:
             font=FUENTE_NORMAL_NEGRITA
         ).pack(anchor="w")
 
+        # Creamos el campo de entrada (entrada busqueda).
         self.entrada_busqueda = tk.Entry(
             panel,
             font=FUENTE_ENTRADA
@@ -340,6 +345,7 @@ class PartidasView:
             self.filtrar_partidas
         )
 
+    # Filtramos partidas.
     def filtrar_partidas(self, event=None):
 
         # Actualiza la tabla utilizando el texto
@@ -353,6 +359,7 @@ class PartidasView:
 
     def crear_botones(self, panel):
 
+        # Creamos el contenedor (fila).
         fila = tk.Frame(
             panel,
             bg=COLOR_BLANCO
@@ -410,6 +417,7 @@ class PartidasView:
             "estado"
         )
 
+        # Creamos la tabla (tabla).
         self.tabla = ttk.Treeview(
             contenedor,
             columns=columnas,
@@ -452,6 +460,7 @@ class PartidasView:
             command=self.tabla.yview
         )
 
+        # Creamos la barra de desplazamiento (barra horizontal).
         barra_horizontal = ttk.Scrollbar(
             contenedor,
             orient="horizontal",
@@ -492,6 +501,7 @@ class PartidasView:
             pady=(10, 0)
         )
 
+    # Cargamos partidas.
     def cargar_partidas(self):
 
         # Obtiene el texto ingresado en el buscador.
@@ -499,6 +509,7 @@ class PartidasView:
 
         texto = self.entrada_busqueda.get().strip()
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Si existe texto, busca coincidencias.
@@ -511,6 +522,7 @@ class PartidasView:
 
         except sqlite3.Error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Partidas",
                 "No fue posible consultar las partidas."
@@ -574,6 +586,7 @@ class PartidasView:
 
         if self.rol != "administrador":
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Acceso restringido",
                 "No tiene permisos para modificar partidas."
@@ -583,6 +596,7 @@ class PartidasView:
 
         return True
 
+    # Obtenemos seleccion.
     def obtener_seleccion(self):
 
         # Comprueba que el usuario haya seleccionado
@@ -590,8 +604,10 @@ class PartidasView:
 
         seleccion = self.tabla.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Partidas",
                 "Debe seleccionar una partida de la tabla."
@@ -615,6 +631,7 @@ class PartidasView:
         if self.verificar_permiso():
             self.abrir_formulario()
 
+    # Editamos partida.
     def editar_partida(self):
 
         # Recupera los datos de la partida seleccionada
@@ -623,11 +640,14 @@ class PartidasView:
         if not self.verificar_permiso():
             return
 
+        # Obtenemos seleccion.
         partida = self.obtener_seleccion()
 
+        # Comprobamos la condición requerida antes de continuar.
         if partida is not None:
             self.abrir_formulario(partida)
 
+    # Abrimos formulario.
     def abrir_formulario(self, partida=None):
 
         # Toplevel crea una ventana secundaria.
@@ -678,6 +698,7 @@ class PartidasView:
                 pady=(10, 2)
             )
 
+            # Creamos el campo de entrada (entrada).
             entrada = tk.Entry(
                 formulario,
                 font=FUENTE_ENTRADA
@@ -714,6 +735,7 @@ class PartidasView:
 
         def guardar():
 
+            # Comprobamos la condición requerida antes de continuar.
             if not self.verificar_permiso():
                 return
 
@@ -732,6 +754,7 @@ class PartidasView:
 
             if not all((codigo, nombre, unidad)):
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Datos incompletos",
                     "Debe completar el código, nombre "
@@ -741,6 +764,7 @@ class PartidasView:
 
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # Si existe una partida seleccionada,
@@ -785,6 +809,7 @@ class PartidasView:
 
             if not resultado:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "No se pudo guardar",
                     "Verifique que el código no esté duplicado "
@@ -794,6 +819,7 @@ class PartidasView:
 
                 return
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Partidas",
                 "La partida se guardó correctamente.",
@@ -841,6 +867,7 @@ class PartidasView:
 
         self.cambiar_estado(1)
 
+    # Cambiamos estado.
     def cambiar_estado(self, nuevo_estado):
 
         # Centraliza ambas operaciones para evitar
@@ -849,8 +876,10 @@ class PartidasView:
         if not self.verificar_permiso():
             return
 
+        # Obtenemos seleccion.
         partida = self.obtener_seleccion()
 
+        # Comprobamos la condición requerida antes de continuar.
         if partida is None:
             return
 
@@ -863,6 +892,7 @@ class PartidasView:
 
         if estado_actual == nuevo_estado:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Partidas",
                 "La partida ya se encuentra en ese estado."
@@ -880,9 +910,11 @@ class PartidasView:
             f"¿Desea {accion} la partida {nombre}?"
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not confirmar:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Ejecuta la función correspondiente.
@@ -896,6 +928,7 @@ class PartidasView:
 
         except sqlite3.Error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Partidas",
                 "No fue posible modificar el estado."
@@ -907,6 +940,7 @@ class PartidasView:
 
             self.cargar_partidas()
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Partidas",
                 "Estado actualizado correctamente."
@@ -914,6 +948,7 @@ class PartidasView:
 
         else:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Partidas",
                 "No fue posible actualizar la partida."
@@ -937,6 +972,7 @@ class PartidasView:
             self.rol
         )
 
+    # Abrimos la vista de recursos.
     def ir_recursos(self):
 
         from .resources_view import ResourcesView
@@ -947,6 +983,7 @@ class PartidasView:
             self.rol
         )
 
+    # Abrimos la vista de presupuestos.
     def ir_presupuestos(self):
 
         from .budget_view import BudgetView
@@ -957,6 +994,7 @@ class PartidasView:
             self.rol
         )
 
+    # Abrimos la vista de gastos.
     def ir_gastos(self):
 
         from .expenses_view import ExpensesView
@@ -967,6 +1005,7 @@ class PartidasView:
             self.rol
         )
 
+    # Abrimos la vista de comparacion.
     def ir_comparacion(self):
 
         from .compare_view import CompareView
@@ -977,6 +1016,7 @@ class PartidasView:
             rol=self.rol
         )
 
+    # Cerramos sesion.
     def cerrar_sesion(self):
 
         # Elimina la interfaz actual y devuelve al usuario
@@ -987,6 +1027,7 @@ class PartidasView:
         self.limpiar()
 
         from .cliente_api import logout, ErrorAPI
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             logout()
         except ErrorAPI:

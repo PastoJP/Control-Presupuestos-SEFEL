@@ -18,8 +18,10 @@ def crear_tablas_cotizaciones():
     IF NOT EXISTS evita eliminar o reemplazar datos existentes.
     """
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
+        # Creamos la estructura de almacenamiento si corresponde.
         conexion.execute("""
             CREATE TABLE IF NOT EXISTS cotizaciones (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,6 +45,7 @@ def crear_tablas_cotizaciones():
             )
         """)
 
+        # Creamos la estructura de almacenamiento si corresponde.
         conexion.execute("""
             CREATE TABLE IF NOT EXISTS cotizacion_detalle (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -90,6 +93,7 @@ def crear_tablas_cotizaciones():
 
         for campo in campos_nuevos:
 
+            # Comprobamos la condición requerida antes de continuar.
             if campo not in columnas:
 
                 conexion.execute(
@@ -107,6 +111,7 @@ def crear_tablas_cotizaciones():
 
         if "obra_id" not in columnas:
 
+            # Modificamos la estructura de la tabla.
             conexion.execute("""
                 ALTER TABLE cotizaciones
                 ADD COLUMN obra_id INTEGER
@@ -123,8 +128,10 @@ def crear_tablas_cotizaciones():
             ).fetchall()
         }
 
+        # Comprobamos la condición requerida antes de continuar.
         if "cotizacion_id" not in columnas_presupuestos:
 
+            # Modificamos la estructura de la tabla.
             conexion.execute("""
                 ALTER TABLE presupuestos
                 ADD COLUMN cotizacion_id INTEGER
@@ -156,11 +163,13 @@ def validar_numero(valor, nombre, minimo=0):
     que puedan provocar errores en los cálculos.
     """
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         numero = float(valor)
     except (ValueError, TypeError):
         raise ValueError(f"{nombre} debe ser un número.")
 
+    # Comprobamos la condición requerida antes de continuar.
     if not math.isfinite(numero) or numero < minimo:
         raise ValueError(f"{nombre} contiene un valor inválido.")
 
@@ -194,6 +203,7 @@ def agregar_cotizacion(
     cliente = cliente.strip()
     proyecto = proyecto.strip()
 
+    # Comprobamos la condición requerida antes de continuar.
     if not cliente or not proyecto:
 
         raise ValueError(
@@ -204,6 +214,7 @@ def agregar_cotizacion(
         vigencia, "Vigencia", 1
     )
 
+    # Comprobamos la condición requerida antes de continuar.
     if not vigencia.is_integer():
 
         raise ValueError(
@@ -272,12 +283,14 @@ def verificar_cotizacion_editable(conexion, cotizacion_id):
     aprobadas o canceladas contra modificaciones posteriores.
     """
 
+    # Recuperamos el resultado de la consulta.
     fila = conexion.execute("""
         SELECT estado
         FROM cotizaciones
         WHERE id = ?
     """, (cotizacion_id,)).fetchone()
 
+    # Comprobamos la condición requerida antes de continuar.
     if fila is None:
         raise ValueError("La cotización no existe.")
 
@@ -311,6 +324,7 @@ def agregar_partida_cotizacion(
     if cantidad <= 0:
         raise ValueError("La cantidad debe ser mayor que cero.")
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         # Bloquea temporalmente otras escrituras para mantener
@@ -321,6 +335,7 @@ def agregar_partida_cotizacion(
             conexion, cotizacion_id
         )
 
+        # Recuperamos el resultado de la consulta.
         partida = conexion.execute("""
             SELECT
                 p.codigo,
@@ -338,6 +353,7 @@ def agregar_partida_cotizacion(
             HAVING MIN(r.activo) = 1
         """, (partida_id,)).fetchone()
 
+        # Comprobamos la condición requerida antes de continuar.
         if partida is None:
             raise ValueError(
                 "La partida debe estar activa y tener un APU "
@@ -348,6 +364,7 @@ def agregar_partida_cotizacion(
 
         precio = validar_numero(precio, "Precio unitario")
 
+        # Insertamos los datos en la base de datos.
         conexion.execute("""
             INSERT INTO cotizacion_detalle (
                 cotizacion_id,
@@ -398,6 +415,7 @@ def actualizar_cotizacion(
     cliente = cliente.strip()
     proyecto = proyecto.strip()
 
+    # Comprobamos la condición requerida antes de continuar.
     if not cliente or not proyecto:
 
         raise ValueError(
@@ -408,6 +426,7 @@ def actualizar_cotizacion(
         vigencia, "Vigencia", 1
     )
 
+    # Comprobamos la condición requerida antes de continuar.
     if not vigencia.is_integer():
 
         raise ValueError(
@@ -438,6 +457,7 @@ def actualizar_cotizacion(
         for valor in adicionales
     ]
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         conexion.execute("BEGIN IMMEDIATE")
@@ -449,6 +469,7 @@ def actualizar_cotizacion(
             conexion, cotizacion_id
         )
 
+        # Actualizamos los registros correspondientes.
         conexion.execute("""
             UPDATE cotizaciones
             SET cliente = ?,
@@ -491,6 +512,7 @@ def actualizar_partida_cotizacion(
     if cantidad <= 0:
         raise ValueError("La cantidad debe ser mayor que cero.")
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         conexion.execute("BEGIN IMMEDIATE")
@@ -528,6 +550,7 @@ def eliminar_partida_cotizacion(
     No elimina la partida del maestro ni su APU.
     """
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         conexion.execute("BEGIN IMMEDIATE")
@@ -562,6 +585,7 @@ def obtener_cotizaciones():
     la compatibilidad con los reportes existentes.
     """
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         return conexion.execute("""
@@ -595,6 +619,7 @@ def obtener_detalle_cotizacion(cotizacion_id):
     multiplicando la cantidad por el precio unitario.
     """
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         return conexion.execute("""
@@ -626,8 +651,10 @@ def obtener_totales_cotizacion(cotizacion_id):
     el costo directo. El IVA se aplica al total neto.
     """
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
+        # Recuperamos el resultado de la consulta.
         datos = conexion.execute("""
             SELECT
                 c.gastos_generales,
@@ -643,6 +670,7 @@ def obtener_totales_cotizacion(cotizacion_id):
             GROUP BY c.id
         """, (cotizacion_id,)).fetchone()
 
+        # Comprobamos la condición requerida antes de continuar.
         if datos is None:
             raise ValueError("La cotización no existe.")
 
@@ -696,6 +724,7 @@ def cambiar_estado_cotizacion(
         "No aplica": ()
     }
 
+    # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
 
         # Bloqueamos temporalmente otras escrituras para
@@ -703,12 +732,14 @@ def cambiar_estado_cotizacion(
 
         conexion.execute("BEGIN IMMEDIATE")
 
+        # Recuperamos el resultado de la consulta.
         fila = conexion.execute("""
             SELECT estado, obra_id
             FROM cotizaciones
             WHERE id = ?
         """, (cotizacion_id,)).fetchone()
 
+        # Comprobamos la condición requerida antes de continuar.
         if fila is None:
 
             raise ValueError(
@@ -761,6 +792,7 @@ def cambiar_estado_cotizacion(
                     "Debe seleccionar una obra."
                 )
 
+            # Comprobamos la condición requerida antes de continuar.
             if obra_actual is not None:
 
                 raise ValueError(
@@ -775,6 +807,7 @@ def cambiar_estado_cotizacion(
                 WHERE id = ?
             """, (obra_id,)).fetchone()
 
+            # Comprobamos la condición requerida antes de continuar.
             if obra is None:
 
                 raise ValueError(
@@ -791,6 +824,7 @@ def cambiar_estado_cotizacion(
                 LIMIT 1
             """, (cotizacion_id,)).fetchone()
 
+            # Comprobamos la condición requerida antes de continuar.
             if existente is not None:
 
                 raise ValueError(
@@ -812,6 +846,7 @@ def cambiar_estado_cotizacion(
                 WHERE cotizacion_id = ?
             """, (cotizacion_id,)).fetchall()
 
+            # Comprobamos la condición requerida antes de continuar.
             if not detalles:
 
                 raise ValueError(
@@ -834,12 +869,14 @@ def cambiar_estado_cotizacion(
 
                 monto = cantidad * precio_unitario
 
+                # Comprobamos la condición requerida antes de continuar.
                 if not math.isfinite(monto):
 
                     raise ValueError(
                         "El monto de una partida es inválido."
                     )
 
+                # Insertamos los datos en la base de datos.
                 conexion.execute("""
                     INSERT INTO presupuestos (
                         obra_id,

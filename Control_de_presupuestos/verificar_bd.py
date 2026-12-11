@@ -20,6 +20,7 @@ TABLAS = [
 ]
 
 
+# Verificamos base datos.
 def verificar_base_datos(ruta):
     # Comprueba que exista el archivo antes de conectarse.
     # Esto evita crear accidentalmente una base de datos vacía.
@@ -33,6 +34,7 @@ def verificar_base_datos(ruta):
         uri=True
     )
 
+    # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         cursor = conexion.cursor()
 

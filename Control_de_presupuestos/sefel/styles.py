@@ -1,8 +1,10 @@
+# Definimos la configuración de color principal.
 COLOR_PRINCIPAL = "#C62828"
 COLOR_NEGRO = "#171717"
 COLOR_GRIS_ACERO = "#8A8A8A"
 COLOR_BLANCO = "#FFFFFF"
 
+# Definimos la configuración de color principal activo.
 COLOR_PRINCIPAL_ACTIVO = "#A51F1F"
 COLOR_FONDO = "#F4F4F4"
 COLOR_TEXTO = "#171717"

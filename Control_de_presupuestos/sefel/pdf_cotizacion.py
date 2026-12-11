@@ -262,11 +262,13 @@ def generar_pdf_cotizacion(
     ]
 
 
+    # Construimos la tabla del reporte (tabla empresa).
     tabla_empresa = Table(
         datos_empresa,
         colWidths=[250]
     )
 
+    # Construimos la tabla del reporte (tabla cliente).
     tabla_cliente = Table(
         datos_cliente,
         colWidths=[250]
@@ -286,6 +288,7 @@ def generar_pdf_cotizacion(
 
     tabla_cliente.setStyle(estilo_datos)
 
+    # Construimos la tabla del reporte (bloque datos).
     bloque_datos = Table(
         [[tabla_empresa, tabla_cliente]],
         colWidths=[261.5, 261.5]
@@ -361,6 +364,7 @@ def generar_pdf_cotizacion(
             texto(moneda(subtotal), estilo_derecha)
         ])
 
+    # Construimos la tabla del reporte (tabla partidas).
     tabla_partidas = Table(
         filas,
         colWidths=[32, 173, 40, 58, 110, 110],
@@ -426,6 +430,7 @@ def generar_pdf_cotizacion(
         ]
     ]
 
+    # Construimos la tabla del reporte (tabla resumen).
     tabla_resumen = Table(
         resumen,
         colWidths=[115, 50, 120],
@@ -504,6 +509,7 @@ def generar_pdf_cotizacion(
             texto(consideracion)
         )
 
+    # Construimos la tabla del reporte (tabla consideraciones).
     tabla_consideraciones = Table(
         [[contenido_consideraciones]],
         colWidths=[523]

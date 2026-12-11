@@ -6,6 +6,7 @@ from . import cliente_api as api
 from .styles import *
 
 
+# Vista o componente CotizacionesView del sistema.
 class CotizacionesView:
 
     def __init__(self, ventana, usuario, rol):
@@ -66,6 +67,7 @@ class CotizacionesView:
             font=FUENTE_NORMAL
         ).pack(side="right", padx=15)
 
+        # Creamos el contenedor (contenido).
         contenido = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -123,6 +125,7 @@ class CotizacionesView:
             "estado"
         )
 
+        # Creamos la tabla (tabla).
         self.tabla = ttk.Treeview(
             contenido,
             columns=columnas,
@@ -200,6 +203,7 @@ class CotizacionesView:
             "subtotal"
         )
 
+        # Creamos la tabla (tabla detalle).
         self.tabla_detalle = ttk.Treeview(
             contenido,
             columns=columnas_detalle,
@@ -299,6 +303,7 @@ class CotizacionesView:
 
     def cargar_cotizaciones(self):
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             filas = api.obtener_cotizaciones()
 
@@ -352,10 +357,12 @@ class CotizacionesView:
         except (api.ErrorAPI, ValueError) as error:
             messagebox.showerror("Cotizaciones", str(error))
 
+    # Seleccionamos cotizacion.
     def seleccionar_cotizacion(self, evento=None):
 
         seleccion = self.tabla.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
             return
 
@@ -373,15 +380,19 @@ class CotizacionesView:
 
     def cargar_detalle(self):
 
+        # Comprobamos la condición requerida antes de continuar.
         if self.cotizacion_id is None:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
+            # Obtenemos detalle cotizacion.
             filas = api.obtener_detalle_cotizacion(
                 self.cotizacion_id
             )
 
+            # Obtenemos totales cotizacion.
             totales = api.obtener_totales_cotizacion(
                 self.cotizacion_id
             )
@@ -444,14 +455,17 @@ class CotizacionesView:
         del cliente y las condiciones de la cotización.
         """
 
+        # Comprobamos la condición requerida antes de continuar.
         if not self.es_admin:
             return
 
+        # Comprobamos la condición requerida antes de continuar.
         if editar and not self.verificar_edicion():
             return
 
         identificador = self.cotizacion_id
 
+        # Creamos la ventana secundaria (formulario).
         formulario = tk.Toplevel(self.ventana)
 
         formulario.title(
@@ -475,6 +489,7 @@ class CotizacionesView:
             pady=12
         ).pack(fill="x")
 
+        # Creamos el contenedor (contenido).
         contenido = tk.Frame(
             formulario,
             bg=COLOR_FONDO
@@ -543,6 +558,7 @@ class CotizacionesView:
                 sticky="w"
             )
 
+            # Creamos el campo de entrada (entrada).
             entrada = ttk.Entry(
                 contenedor,
                 width=45,
@@ -697,6 +713,7 @@ class CotizacionesView:
 
             if not datos[0] or not datos[1]:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showwarning(
                     "Cotizaciones",
                     "Debe ingresar el cliente y el proyecto.",
@@ -705,6 +722,7 @@ class CotizacionesView:
 
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 if editar:
@@ -724,6 +742,7 @@ class CotizacionesView:
 
                 self.cargar_cotizaciones()
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showinfo(
                     "Cotizaciones",
                     "Cotización guardada correctamente."
@@ -731,6 +750,7 @@ class CotizacionesView:
 
             except (api.ErrorAPI, ValueError) as error:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Error",
                     str(error),
@@ -775,6 +795,7 @@ class CotizacionesView:
     def nueva_cotizacion(self):
         self.formulario_cotizacion()
 
+    # Editamos cotizacion.
     def editar_cotizacion(self):
         self.formulario_cotizacion(editar=True)
 
@@ -784,11 +805,14 @@ class CotizacionesView:
 
     def verificar_edicion(self):
 
+        # Comprobamos la condición requerida antes de continuar.
         if not self.es_admin:
             return False
 
+        # Comprobamos la condición requerida antes de continuar.
         if self.cotizacion_id is None:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Cotizaciones",
                 "Seleccione una cotización."
@@ -798,6 +822,7 @@ class CotizacionesView:
 
         if self.estado != "En elaboración":
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Cotizaciones",
                 "Solo puede editar cotizaciones en elaboración."
@@ -813,15 +838,19 @@ class CotizacionesView:
 
     def agregar_partida(self):
 
+        # Comprobamos la condición requerida antes de continuar.
         if not self.verificar_edicion():
             return
 
         identificador = self.cotizacion_id
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
+            # Obtenemos partidas presupuestables.
             partidas = api.obtener_partidas_presupuestables()
 
+            # Obtenemos detalle cotizacion.
             existentes = api.obtener_detalle_cotizacion(
                 identificador
             )
@@ -837,11 +866,14 @@ class CotizacionesView:
 
         except (api.ErrorAPI, ValueError) as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror("Partidas", str(error))
             return
 
+        # Comprobamos la condición requerida antes de continuar.
         if not partidas:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Partidas",
                 "No hay partidas con APU disponibles."
@@ -849,6 +881,7 @@ class CotizacionesView:
 
             return
 
+        # Creamos la ventana secundaria (formulario).
         formulario = tk.Toplevel(self.ventana)
 
         formulario.title("Agregar partida")
@@ -866,6 +899,7 @@ class CotizacionesView:
             for fila in partidas
         ]
 
+        # Creamos el selector (selector).
         selector = ttk.Combobox(
             formulario,
             values=opciones,
@@ -881,12 +915,15 @@ class CotizacionesView:
             text="Cantidad:"
         ).pack(pady=5)
 
+        # Creamos el campo de entrada (cantidad).
         cantidad = ttk.Entry(formulario)
         cantidad.insert(0, "1")
         cantidad.pack()
 
+        # Procesamos los datos y ejecutamos el guardado correspondiente.
         def guardar():
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 partida = partidas[selector.current()]
@@ -903,6 +940,7 @@ class CotizacionesView:
 
             except (api.ErrorAPI, ValueError) as error:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Partidas",
                     str(error),
@@ -923,13 +961,16 @@ class CotizacionesView:
 
     def editar_cantidad(self):
 
+        # Comprobamos la condición requerida antes de continuar.
         if not self.verificar_edicion():
             return
 
         seleccion = self.tabla_detalle.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Partidas",
                 "Seleccione una partida."
@@ -947,9 +988,11 @@ class CotizacionesView:
             parent=self.ventana
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if cantidad is None:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             api.actualizar_partida_cotizacion(
@@ -969,13 +1012,16 @@ class CotizacionesView:
 
     def quitar_partida(self):
 
+        # Comprobamos la condición requerida antes de continuar.
         if not self.verificar_edicion():
             return
 
         seleccion = self.tabla_detalle.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Partidas",
                 "Seleccione una partida."
@@ -988,9 +1034,11 @@ class CotizacionesView:
             "¿Desea quitar esta partida de la cotización?"
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not confirmar:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             api.eliminar_partida_cotizacion(
@@ -1015,11 +1063,14 @@ class CotizacionesView:
         realizar el traspaso al presupuesto de ejecución.
         """
 
+        # Comprobamos la condición requerida antes de continuar.
         if not self.es_admin:
             return
 
+        # Comprobamos la condición requerida antes de continuar.
         if self.cotizacion_id is None:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Cotizaciones",
                 "Seleccione una cotización."
@@ -1044,9 +1095,11 @@ class CotizacionesView:
             f"¿Desea cambiar el estado a {estado}?"
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not confirmar:
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             api.cambiar_estado_cotizacion(
@@ -1056,6 +1109,7 @@ class CotizacionesView:
 
             self.cargar_cotizaciones()
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Cotizaciones",
                 "Estado actualizado correctamente."
@@ -1063,6 +1117,7 @@ class CotizacionesView:
 
         except (api.ErrorAPI, ValueError) as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Cotizaciones",
                 str(error)
@@ -1078,11 +1133,13 @@ class CotizacionesView:
         que recibirá el presupuesto de la cotización.
         """
 
+        # Comprobamos la condición requerida antes de continuar.
         if not self.es_admin:
             return
 
         if self.estado != "Emitido":
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Cotizaciones",
                 "Solo se pueden aprobar cotizaciones emitidas."
@@ -1092,6 +1149,7 @@ class CotizacionesView:
 
         identificador = self.cotizacion_id
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             # Consultamos las obras y los montos
@@ -1099,12 +1157,14 @@ class CotizacionesView:
 
             obras = api.obtener_obras()
 
+            # Obtenemos totales cotizacion.
             totales = api.obtener_totales_cotizacion(
                 identificador
             )
 
         except (api.ErrorAPI, ValueError) as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Cotizaciones",
                 str(error)
@@ -1117,6 +1177,7 @@ class CotizacionesView:
 
         if not obras:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Cotizaciones",
                 "Debe registrar una obra antes de "
@@ -1125,6 +1186,7 @@ class CotizacionesView:
 
             return
 
+        # Creamos la ventana secundaria (formulario).
         formulario = tk.Toplevel(self.ventana)
 
         formulario.title("Aprobar cotización")
@@ -1144,6 +1206,7 @@ class CotizacionesView:
             pady=12
         ).pack(fill="x")
 
+        # Creamos el contenedor (contenido).
         contenido = tk.Frame(
             formulario,
             bg=COLOR_FONDO
@@ -1227,6 +1290,7 @@ class CotizacionesView:
 
             if posicion < 0:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showwarning(
                     "Cotizaciones",
                     "Debe seleccionar una obra.",
@@ -1244,9 +1308,11 @@ class CotizacionesView:
                 parent=formulario
             )
 
+            # Comprobamos la condición requerida antes de continuar.
             if not aceptar:
                 return
 
+            # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
                 # El servidor realiza la aprobación
@@ -1260,6 +1326,7 @@ class CotizacionesView:
 
             except (api.ErrorAPI, ValueError) as error:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Cotizaciones",
                     str(error),
@@ -1272,6 +1339,7 @@ class CotizacionesView:
 
             self.cargar_cotizaciones()
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Cotizaciones",
                 "Cotización aprobada correctamente.\n"
@@ -1279,6 +1347,7 @@ class CotizacionesView:
                 "al presupuesto de la obra."
             )
 
+        # Creamos el contenedor (botones).
         botones = tk.Frame(
             contenido,
             bg=COLOR_FONDO
@@ -1319,8 +1388,10 @@ class CotizacionesView:
         y permite guardar un documento PDF en el computador.
         """
 
+        # Comprobamos la condición requerida antes de continuar.
         if self.cotizacion_id is None:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showwarning(
                 "Exportar PDF",
                 "Seleccione una cotización."
@@ -1328,6 +1399,7 @@ class CotizacionesView:
 
             return
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
             identificador = self.cotizacion_id
@@ -1343,8 +1415,10 @@ class CotizacionesView:
                 None
             )
 
+            # Comprobamos la condición requerida antes de continuar.
             if cotizacion is None:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Exportar PDF",
                     "No se encontró la cotización."
@@ -1352,16 +1426,20 @@ class CotizacionesView:
 
                 return
 
+            # Obtenemos detalle cotizacion.
             detalles = api.obtener_detalle_cotizacion(
                 identificador
             )
 
+            # Obtenemos totales cotizacion.
             totales = api.obtener_totales_cotizacion(
                 identificador
             )
 
+            # Comprobamos la condición requerida antes de continuar.
             if not detalles:
 
+                # Informamos al usuario del resultado de la operación.
                 messagebox.showwarning(
                     "Exportar PDF",
                     "La cotización no contiene partidas."
@@ -1394,6 +1472,7 @@ class CotizacionesView:
                 totales
             )
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showinfo(
                 "Exportar PDF",
                 "Cotización exportada correctamente."
@@ -1401,6 +1480,7 @@ class CotizacionesView:
 
         except Exception as error:
 
+            # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Error de exportación",
                 str(error)
@@ -1420,10 +1500,12 @@ class CotizacionesView:
             self.rol
         )
 
+    # Cerramos sesion.
     def cerrar_sesion(self):
 
         from .login import LoginView
 
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             api.logout()
 

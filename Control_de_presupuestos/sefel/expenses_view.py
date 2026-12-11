@@ -23,8 +23,10 @@ from .cliente_api import (
 )
 
 
+# Vista o componente ExpensesView del sistema.
 class ExpensesView:
 
+    # Inicializamos los atributos y la configuración de la instancia.
     def __init__(self, ventana, usuario, rol="administrador"):
         self.ventana = ventana
         self.usuario = usuario
@@ -46,9 +48,11 @@ class ExpensesView:
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
+    # Creamos interfaz.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
+        # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -62,6 +66,7 @@ class ExpensesView:
         self.crear_menu(cuerpo)
         self.crear_contenido(cuerpo)
 
+    # Creamos barra superior.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -94,6 +99,7 @@ class ExpensesView:
             padx=25
         )
 
+    # Creamos menu.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -216,6 +222,7 @@ class ExpensesView:
             pady=(0, 20)
         )
 
+    # Creamos contenido.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -247,6 +254,7 @@ class ExpensesView:
             pady=(8, 20)
         )
 
+        # Comprobamos el rol antes de continuar con la operación.
         if self.rol != "gerencia":
             self.crear_formulario(contenido)
         else:
@@ -280,6 +288,7 @@ class ExpensesView:
             pady=(0, 20)
         )
 
+        # Creamos la etiqueta (titulo formulario).
         self.titulo_formulario = tk.Label(
             self.panel_formulario,
             text="Registrar gasto real",
@@ -311,6 +320,7 @@ class ExpensesView:
             padx=5
         )
 
+        # Creamos el selector (combo obra).
         self.combo_obra = ttk.Combobox(
             self.panel_formulario,
             state="readonly",
@@ -340,6 +350,7 @@ class ExpensesView:
             padx=5
         )
 
+        # Creamos el campo de entrada (entrada partida).
         self.entrada_partida = tk.Entry(
             self.panel_formulario,
             font=FUENTE_ENTRADA
@@ -368,6 +379,7 @@ class ExpensesView:
             padx=5
         )
 
+        # Creamos el campo de entrada (entrada concepto).
         self.entrada_concepto = tk.Entry(
             self.panel_formulario,
             font=FUENTE_ENTRADA
@@ -396,6 +408,7 @@ class ExpensesView:
             padx=5
         )
 
+        # Creamos el campo de entrada (entrada monto).
         self.entrada_monto = tk.Entry(
             self.panel_formulario,
             font=FUENTE_ENTRADA
@@ -424,6 +437,7 @@ class ExpensesView:
             padx=5
         )
 
+        # Creamos el campo de entrada (entrada fecha).
         self.entrada_fecha = tk.Entry(
             self.panel_formulario,
             font=FUENTE_ENTRADA
@@ -456,6 +470,7 @@ class ExpensesView:
             padx=5
         )
 
+        # Creamos el botón (boton guardar).
         self.boton_guardar = tk.Button(
             self.frame_botones,
             text="Guardar gasto",
@@ -475,6 +490,7 @@ class ExpensesView:
             ipady=3
         )
 
+        # Creamos el botón (boton cancelar).
         self.boton_cancelar = tk.Button(
             self.frame_botones,
             text="Cancelar edición",
@@ -522,6 +538,7 @@ class ExpensesView:
             expand=True
         )
 
+        # Creamos el contenedor (fila titulo).
         fila_titulo = tk.Frame(
             panel_tabla,
             bg=COLOR_BLANCO
@@ -542,6 +559,7 @@ class ExpensesView:
             side="left"
         )
 
+        # Creamos el botón (boton editar).
         boton_editar = tk.Button(
             fila_titulo,
             text="Editar gasto seleccionado",
@@ -554,6 +572,7 @@ class ExpensesView:
             cursor="hand2"
         )
 
+        # Comprobamos el rol antes de continuar con la operación.
         if self.rol != "gerencia":
             boton_editar.pack(
                 side="right",
@@ -569,6 +588,7 @@ class ExpensesView:
             "fecha"
         )
 
+        # Creamos la tabla (tabla).
         self.tabla = ttk.Treeview(
             panel_tabla,
             columns=columnas,
@@ -632,12 +652,14 @@ class ExpensesView:
             expand=True
         )
 
+        # Comprobamos el rol antes de continuar con la operación.
         if self.rol != "gerencia":
             self.tabla.bind(
                 "<Double-1>",
             self.editar_gasto_seleccionado
         )
 
+        # Comprobamos el rol antes de continuar con la operación.
         if self.rol == "gerencia":
             texto_ayuda = "Modo consulta: puede revisar los gastos registrados."
         else:
@@ -789,8 +811,10 @@ class ExpensesView:
             self.guardar_cambios()
             return
 
+        # Obtenemos datos formulario.
         datos = self.obtener_datos_formulario()
 
+        # Comprobamos la condición requerida antes de continuar.
         if datos is None:
             return
 
@@ -808,6 +832,7 @@ class ExpensesView:
             fecha
         )
 
+        # Informamos al usuario del resultado de la operación.
         messagebox.showinfo(
             "Gasto registrado",
             "El gasto se guardó correctamente."
@@ -822,6 +847,7 @@ class ExpensesView:
     def editar_gasto_seleccionado(self, event=None):
         seleccion = self.tabla.selection()
 
+        # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
             messagebox.showerror(
                 "Gasto no seleccionado",
@@ -835,6 +861,7 @@ class ExpensesView:
             fila
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if gasto_id is None:
             return
 
@@ -843,6 +870,7 @@ class ExpensesView:
             "values"
         )
 
+        # Comprobamos la condición requerida antes de continuar.
         if not valores:
             return
 
@@ -943,11 +971,14 @@ class ExpensesView:
     # GUARDAR CAMBIOS
 
     def guardar_cambios(self):
+        # Comprobamos la condición requerida antes de continuar.
         if self.gasto_editando_id is None:
             return
 
+        # Obtenemos datos formulario.
         datos = self.obtener_datos_formulario()
 
+        # Comprobamos la condición requerida antes de continuar.
         if datos is None:
             return
 
@@ -966,6 +997,7 @@ class ExpensesView:
             fecha
         )
 
+        # Informamos al usuario del resultado de la operación.
         messagebox.showinfo(
             "Gasto actualizado",
             "Los cambios del gasto se guardaron correctamente."
@@ -1038,6 +1070,7 @@ class ExpensesView:
 
         self.ids_gastos.clear()
 
+        # Obtenemos gastos.
         gastos = obtener_gastos()
 
         for gasto in gastos:
@@ -1085,6 +1118,7 @@ class ExpensesView:
             self.rol
         )
 
+    # Abrimos la vista de partidas.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1115,6 +1149,7 @@ class ExpensesView:
             self.rol
         )
 
+    # Abrimos la vista de presupuestos.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -1124,6 +1159,7 @@ class ExpensesView:
             self.rol
         )
 
+    # Abrimos la vista de comparacion.
     def ir_comparacion(self):
         from .compare_view import CompareView
 
@@ -1155,6 +1191,7 @@ class ExpensesView:
         # para permitir el ingreso de otro usuario.
 
         from .cliente_api import logout, ErrorAPI
+        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             logout()
         except ErrorAPI:
