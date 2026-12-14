@@ -1,0 +1,6 @@
+Actualización sobre SEFEL_asistente_claro.zip.
+Reglas de entrada centralizadas en sefel/validaciones.py; aplicadas en la API y el asistente.
+Límites técnicos provisionales: cantidades hasta 1.000 millones, precios y montos hasta 1 billón, porcentajes hasta 1000%, vigencia hasta 3650 días. Revisar con SEFEL.
+No se modifican registros existentes ni esquema de base de datos. Se conservan restricciones y transacciones previas.
+Pruebas: python probar_validaciones.py (copias temporales de sefel.db).
+Pendiente: validación en Windows y HTTP real, mensajes inline en todos los formularios, advertencias de nombres duplicados en catálogos, idempotencia de solicitudes, migración monetaria integral a Decimal y nuevas restricciones SQL. No es una auditoría completa.

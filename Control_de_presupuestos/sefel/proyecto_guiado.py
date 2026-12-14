@@ -2,17 +2,19 @@
 from datetime import date
 import math
 from .database import obtener_conexion
+from .validaciones import proyecto, numero as validar_numero
 
 def numero(v, positivo=False):
-    n=float(v)
+    n=validar_numero(v,"Cantidad o precio",positivo)
     if not math.isfinite(n) or n<0 or (positivo and n==0): raise ValueError('Cantidad o precio inválido')
     return n
 
 def texto(v):
-    if not isinstance(v,str) or not v.strip() or len(v)>500: raise ValueError('Texto inválido')
+    if not isinstance(v,str) or not v.strip() or len(v)>1000: raise ValueError('Texto inválido')
     return v.strip()
 
 def crear_proyecto_guiado(datos):
+    datos=proyecto(datos)
     nombre=texto(datos['obra']); cliente=texto(datos['cliente'])
     partidas=datos['partidas']
     if not partidas or len(partidas)>100: raise ValueError('Seleccione partidas')

@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
 from . import cliente_api as api
 from .styles import COLOR_PRINCIPAL
+from .validaciones import texto, numero, proyecto, ErrorValidacion
 
 class Asistente:
     def __init__(self, padre, actualizar):
@@ -61,13 +62,17 @@ class Asistente:
             ttk.Label(f,style="Guia.TLabel",text=f"Obra: {self.datos['obra'].get()}\nCliente: {self.datos['cliente'].get()}\nPartidas: {len(self.partidas)}\nCosto directo estimado: ${directo:,.0f}\nTotal estimado con IVA: ${total:,.0f}\n\nSe guardará una cotización en elaboración.\nAl aprobarla, seleccione esta obra para traspasar el presupuesto.",justify='left').pack(anchor='w')
     def mover(self,d):
         if d>0:
-            if self.paso==0 and not self.datos['obra'].get().strip(): return self.error('Ingrese nombre de obra')
+            if self.paso==0:
+                try:
+                    texto(self.datos['obra'].get(),'Nombre de obra'); texto(self.datos['descripcion'].get(),'Descripción',1000,True)
+                except ErrorValidacion as e: return self.error(str(e))
             if self.paso==1 and not self.partidas: return self.error('Agregue una partida')
             if self.paso==2 and any(not p.get('id') and not p['recursos'] for p in self.partidas): return self.error('Complete todos los APU')
             if self.paso==4:
                 import math
                 try:
-                    if not self.datos['cliente'].get().strip() or any(not math.isfinite(float(self.datos[k].get())) or float(self.datos[k].get())<0 for k in ('gg','utilidad')): raise ValueError()
+                    texto(self.datos['cliente'].get(),'Cliente')
+                    for k in ('gg','utilidad'): numero(self.datos[k].get(),k,maximo=1000)
                 except ValueError: return self.error('Complete cliente y porcentajes válidos')
         self.paso+=d; self.mostrar()
     def error(self,t): messagebox.showerror('SEFEL',t,parent=self.w)
@@ -122,6 +127,6 @@ class Asistente:
             if l.curselection():p['recursos'].pop(l.curselection()[0]);refrescar()
         ttk.Button(w,text='Reutilizar recurso',command=lambda:agregar(False)).pack(side='left');ttk.Button(w,text='Nuevo recurso',command=lambda:agregar(True)).pack(side='left');ttk.Button(w,text='Quitar',command=quitar).pack(side='left');ttk.Button(w,text='Listo',command=w.destroy).pack(side='right');refrescar();self.w.wait_window(w);self.w.grab_set();self.mostrar()
     def guardar(self):
-        try:r=api.crear_proyecto_guiado(dict({k:v.get() for k,v in self.datos.items()},partidas=self.partidas))
-        except api.ErrorAPI as e:return self.error(str(e))
+        try:r=api.crear_proyecto_guiado(proyecto(dict({k:v.get() for k,v in self.datos.items()},partidas=self.partidas)))
+        except (api.ErrorAPI,ErrorValidacion) as e:return self.error(str(e))
         messagebox.showinfo('Proyecto guardado',f"Obra OBR-{r['obra']:06d}\nCotización COT-{r['cotizacion']:06d}\nAbra Cotizaciones para emitir y aprobar.",parent=self.w);self.w.destroy();self.actualizar()
