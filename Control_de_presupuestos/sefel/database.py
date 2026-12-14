@@ -374,12 +374,7 @@ def crear_base_datos():
             codigo TEXT NOT NULL UNIQUE COLLATE NOCASE,
             nombre TEXT NOT NULL,
             categoria TEXT NOT NULL CHECK (
-                categoria IN (
-                    'Material',
-                    'Mano de obra',
-                    'Equipo',
-                    'Herramienta'
-                )
+                length(trim(categoria)) BETWEEN 1 AND 100
             ),
             unidad TEXT NOT NULL,
             precio_unitario REAL NOT NULL CHECK (
@@ -567,9 +562,10 @@ def agregar_obra(nombre, descripcion):
         (nombre, descripcion)
     )
 
-    # Confirmamos los cambios de la transacción.
+    identificador = cursor.lastrowid
     conexion.commit()
     conexion.close()
+    return identificador
 
 
 # Obtenemos obras.
@@ -909,6 +905,12 @@ def agregar_recurso(codigo, nombre, categoria, unidad, precio_unitario):
 
     # Controlamos las excepciones que puedan producirse durante la operación.
     try:
+        cursor.execute("BEGIN IMMEDIATE")
+        siguiente = cursor.execute("SELECT COALESCE(MAX(id),0)+1 FROM recursos").fetchone()[0]
+        codigo = f"REC-{siguiente:06d}"
+        while cursor.execute("SELECT 1 FROM recursos WHERE codigo=?", (codigo,)).fetchone():
+            siguiente += 1
+            codigo = f"REC-{siguiente:06d}"
         # INSERT INTO permite agregar un nuevo registro.
         # Los signos de interrogación representan parámetros.
         # Evitan concatenar directamente los datos ingresados
@@ -1178,6 +1180,12 @@ def agregar_partida(codigo, nombre, descripcion, unidad):
 
     # Controlamos las excepciones que puedan producirse durante la operación.
     try:
+        cursor.execute("BEGIN IMMEDIATE")
+        siguiente = cursor.execute("SELECT COALESCE(MAX(id),0)+1 FROM partidas").fetchone()[0]
+        codigo = f"PAR-{siguiente:06d}"
+        while cursor.execute("SELECT 1 FROM partidas WHERE codigo=?", (codigo,)).fetchone():
+            siguiente += 1
+            codigo = f"PAR-{siguiente:06d}"
         # INSERT INTO agrega un nuevo registro.
         # Los parámetros ? ayudan a prevenir inyecciones SQL
         # al separar los datos de las instrucciones SQL.

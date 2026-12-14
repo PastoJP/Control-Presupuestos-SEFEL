@@ -29,6 +29,7 @@ CATALOGO = [
 # Incluye obras, presupuestos, gastos y cotizaciones.
 
 GESTION = [
+    "obtener_codigos",
     "actualizar_gasto",
     "agregar_gasto",
     "agregar_obra",

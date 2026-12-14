@@ -33,6 +33,10 @@ if instalacion_nueva:
     from cargar_datos_demo import cargar_datos_demo
 
     cargar_datos_demo()
+from sefel.migracion_guiada import preparar_categorias
+preparar_categorias()
+from sefel.identificadores import preparar_codigos
+preparar_codigos()
 from servidor.seguridad import preparar
 preparar()
 procesos=[]

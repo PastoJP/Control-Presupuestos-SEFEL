@@ -690,7 +690,7 @@ class APUView:
         unidad = partida[3]
 
         self.etiqueta_unidad.config(
-            text=f"Unidad de partida: {unidad}"
+            text=f"APU-{self.partida_id:06d} | Unidad de partida: {unidad}"
         )
 
         # Actualiza la tabla de recursos y el costo

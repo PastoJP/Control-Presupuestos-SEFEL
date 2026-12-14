@@ -714,7 +714,7 @@ class ResourcesView:
                 entrada = ttk.Combobox(
                     formulario,
                     values=self.categorias,
-                    state="readonly",
+                    state="normal",
                     font=FUENTE_ENTRADA
                 )
 
@@ -737,6 +737,8 @@ class ResourcesView:
         # Si estamos editando, carga la información
         # existente para que el usuario pueda modificarla.
 
+        if not recurso:
+            campos["codigo"].insert(0, "AUTOMATICO")
         if recurso:
 
             campos["codigo"].insert(0, recurso[1])
@@ -750,7 +752,7 @@ class ResourcesView:
 
         tk.Label(
             formulario,
-            text="Ingrese el precio sin separadores de miles.",
+            text="Puede escribir una categoría nueva. Precio sin separadores de miles.",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO_SECUNDARIO,
             font=("Arial", 9)
@@ -758,6 +760,8 @@ class ResourcesView:
 
         # Esta función interna obtiene y valida los datos
         # del formulario antes de enviarlos a SQLite.
+
+        campos["codigo"].configure(state="readonly")
 
         def guardar():
 
@@ -794,12 +798,12 @@ class ResourcesView:
             # Verifica que la categoría pertenezca
             # a las cuatro categorías permitidas.
 
-            if categoria not in self.categorias:
+            if not categoria or len(categoria) > 100:
 
                 # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Categoría inválida",
-                    "Debe seleccionar una categoría válida.",
+                    "Escriba una categoría de hasta 100 caracteres.",
                     parent=formulario
                 )
 

@@ -1450,7 +1450,7 @@ class BudgetView:
             # cantidades, unidades o precios históricos.
 
             codigo_visible = (
-                codigo if codigo is not None else "-"
+                f"PRE-{presupuesto_id:06d} / {codigo or '-'}"
             )
 
             unidad_visible = (

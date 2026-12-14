@@ -324,7 +324,7 @@ class CotizacionesView:
                     "end",
                     iid=identificador,
                     values=(
-                        fila[0],
+                        f"COT-{fila[0]:06d}",
                         fila[1],
                         fila[2],
                         fila[3],

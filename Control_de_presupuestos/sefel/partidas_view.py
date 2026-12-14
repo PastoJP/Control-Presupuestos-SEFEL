@@ -715,6 +715,8 @@ class PartidasView:
         # Si estamos editando una partida, recuperamos
         # sus datos para mostrarlos en el formulario.
 
+        if not partida:
+            campos["codigo"].insert(0, "AUTOMATICO")
         if partida:
 
             campos["codigo"].insert(0, partida[1])
@@ -732,6 +734,8 @@ class PartidasView:
 
         # Esta función interna recupera y valida los datos
         # antes de enviarlos a la base de datos SQLite.
+
+        campos["codigo"].configure(state="readonly")
 
         def guardar():
 
