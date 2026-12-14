@@ -29,8 +29,8 @@ def api(request, operacion):
         token = request.headers.get("Authorization", "").removeprefix("Bearer ")
         if servicio == "auth" and operacion == "login":
             usuario, clave = datos.get("usuario"), datos.get("clave")
-            if not isinstance(usuario,str) or not isinstance(clave,str) or not usuario or not clave or len(usuario)>128 or len(clave)>1024: raise ValueError()
-            resultado, estado = seguridad.ingresar(usuario,clave)
+            if not isinstance(usuario,str) or not isinstance(clave,str) or len(usuario)>128 or len(clave)>1024: raise ValueError()
+            resultado, estado = seguridad.ingresar(usuario,clave,request.META.get("REMOTE_ADDR", "local"))
             return JsonResponse(resultado,status=estado)
         rol = seguridad.identidad(token)
         # Comprobamos el rol antes de continuar con la operación.

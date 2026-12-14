@@ -20,10 +20,8 @@ from .styles import (
 )
 
 
-# Vista o componente LoginView del sistema.
 class LoginView:
 
-    # Inicializamos los atributos y la configuración de la instancia.
     def __init__(self, ventana):
         self.ventana = ventana
 
@@ -39,15 +37,12 @@ class LoginView:
 
         self.crear_interfaz()
 
-    # Creamos interfaz.
     def crear_interfaz(self):
         self.crear_barra_superior()
         self.crear_contenido()
 
-    # Creamos barra superior.
     def crear_barra_superior(self):
 
-        # Creamos el contenedor (barra superior).
         barra_superior = tk.Frame(
             self.ventana,
             bg=COLOR_PRINCIPAL,
@@ -57,7 +52,6 @@ class LoginView:
         barra_superior.pack(fill="x")
         barra_superior.pack_propagate(False)
 
-        # Creamos la etiqueta (titulo sefel).
         titulo_sefel = tk.Label(
             barra_superior,
             text="SEFEL | Control de presupuestos y gastos",
@@ -71,7 +65,6 @@ class LoginView:
             padx=25
         )
 
-        # Creamos la etiqueta (texto app).
         texto_app = tk.Label(
             barra_superior,
             text="Aplicación de escritorio",
@@ -85,10 +78,8 @@ class LoginView:
             padx=25
         )
 
-    # Creamos contenido.
     def crear_contenido(self):
 
-        # Creamos el contenedor (contenido).
         contenido = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -101,7 +92,6 @@ class LoginView:
             pady=30
         )
 
-        # Creamos la etiqueta (titulo).
         titulo = tk.Label(
             contenido,
             text="CONTROL DE ACCESO",
@@ -112,7 +102,6 @@ class LoginView:
 
         titulo.pack(anchor="w")
 
-        # Creamos el contenedor (linea).
         linea = tk.Frame(
             contenido,
             bg=COLOR_LINEA,
@@ -124,7 +113,6 @@ class LoginView:
             pady=(8, 25)
         )
 
-        # Creamos la etiqueta (subtitulo).
         subtitulo = tk.Label(
             contenido,
             text="Ingreso al sistema de SEFEL",
@@ -140,7 +128,6 @@ class LoginView:
 
         self.crear_formulario(contenido)
 
-        # Creamos la etiqueta (mensaje inferior).
         mensaje_inferior = tk.Label(
             contenido,
             text="Solo el personal autorizado puede acceder a la información.",
@@ -151,10 +138,8 @@ class LoginView:
 
         mensaje_inferior.pack()
 
-    # Creamos formulario.
     def crear_formulario(self, contenido):
 
-        # Creamos el contenedor (tarjeta).
         tarjeta = tk.Frame(
             contenido,
             bg=COLOR_BLANCO,
@@ -166,7 +151,6 @@ class LoginView:
 
         tarjeta.pack(pady=15)
 
-        # Creamos la etiqueta (titulo login).
         titulo_login = tk.Label(
             tarjeta,
             text="Inicio de sesión",
@@ -177,7 +161,6 @@ class LoginView:
 
         titulo_login.pack()
 
-        # Creamos la etiqueta (descripcion).
         descripcion = tk.Label(
             tarjeta,
             text="Ingrese sus credenciales para continuar",
@@ -190,7 +173,6 @@ class LoginView:
             pady=(5, 20)
         )
 
-        # Creamos la etiqueta (label usuario).
         label_usuario = tk.Label(
             tarjeta,
             text="Usuario",
@@ -201,7 +183,6 @@ class LoginView:
 
         label_usuario.pack(anchor="w")
 
-        # Creamos el campo de entrada (entrada usuario).
         self.entrada_usuario = tk.Entry(
             tarjeta,
             width=35,
@@ -213,7 +194,6 @@ class LoginView:
             pady=(5, 15)
         )
 
-        # Creamos la etiqueta (label contrasena).
         label_contrasena = tk.Label(
             tarjeta,
             text="Contraseña",
@@ -224,7 +204,6 @@ class LoginView:
 
         label_contrasena.pack(anchor="w")
 
-        # Creamos el campo de entrada (entrada contrasena).
         self.entrada_contrasena = tk.Entry(
             tarjeta,
             width=35,
@@ -237,7 +216,6 @@ class LoginView:
             pady=(5, 10)
         )
 
-        # Creamos la etiqueta (label mensaje).
         self.label_mensaje = tk.Label(
             tarjeta,
             text="",
@@ -250,7 +228,6 @@ class LoginView:
             pady=(0, 10)
         )
 
-        # Creamos el botón (boton ingresar).
         boton_ingresar = tk.Button(
             tarjeta,
             text="Ingresar al sistema",
@@ -266,25 +243,32 @@ class LoginView:
 
         boton_ingresar.pack(ipady=6)
 
-        # Asociamos el evento de la interfaz con su función de respuesta.
         self.entrada_contrasena.bind(
             "<Return>",
             lambda event: self.iniciar_sesion()
         )
 
-    # Validamos los campos y solicitamos el acceso al servidor.
     def iniciar_sesion(self):
         usuario=self.entrada_usuario.get().strip()
         clave=self.entrada_contrasena.get()
-        # Comprobamos la condición requerida antes de continuar.
-        if not usuario or not clave:
-            self.label_mensaje.config(text="Debe ingresar usuario y contraseña.")
-            return
-        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
             rol=api.login(usuario,clave)
         except api.ErrorAPI as error:
             self.label_mensaje.config(text=str(error))
-            self.entrada_contrasena.delete(0,tk.END)
+            import re, time
+            segundos = re.search(r"(\d+) segundos", str(error))
+            if segundos and "bloqueado" in str(error):
+                fin = time.monotonic() + int(segundos.group(1))
+                def cuenta():
+                    import math
+                    if not self.label_mensaje.winfo_exists(): return
+                    restante = max(0, math.ceil(fin-time.monotonic()))
+                    self.label_mensaje.config(text=f"Acceso bloqueado: {restante} segundos" if restante else "Puede volver a intentar.")
+                    if restante: self.ventana.after(250, cuenta)
+                cuenta()
+            # Limpiar ambas credenciales tras un acceso rechazado.
+            self.entrada_usuario.delete(0, tk.END)
+            self.entrada_contrasena.delete(0, tk.END)
+            self.entrada_usuario.focus_set()
             return
         MainView(self.ventana,usuario=usuario,rol=rol)

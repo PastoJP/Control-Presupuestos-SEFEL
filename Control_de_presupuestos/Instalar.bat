@@ -9,7 +9,13 @@ echo ========================================
 
 REM Comprobamos que Python este instalado.
 
-where python >nul 2>&1
+py --version >nul 2>&1
+if errorlevel 1 (
+    set "PYTHON=python"
+) else (
+    set "PYTHON=py"
+)
+%PYTHON% --version >nul 2>&1
 
 if errorlevel 1 (
     echo ERROR: Python no esta instalado.
@@ -20,7 +26,7 @@ if errorlevel 1 (
 REM Creamos un entorno virtual independiente.
 
 if not exist ".venv\Scripts\python.exe" (
-    python -m venv .venv
+    %PYTHON% -m venv .venv
     if errorlevel 1 goto error
 )
 

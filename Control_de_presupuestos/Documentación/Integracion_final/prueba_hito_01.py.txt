@@ -1,0 +1,15 @@
+import os, tempfile, shutil
+from unittest.mock import patch
+from pathlib import Path
+with tempfile.TemporaryDirectory() as t:
+ p=Path(t)/'test.db'; shutil.copy('sefel.db',p); os.environ['SEFEL_DB_PATH']=str(p)
+ from servidor import seguridad as s
+ s.preparar()
+ with patch.object(s.db,'verificar_hash_contrasena',return_value=True):
+  with s.db.obtener_conexion() as c: u=c.execute('SELECT usuario FROM usuarios LIMIT 1').fetchone()[0]; c.execute('DELETE FROM sesiones_api'); c.execute('DELETE FROM intentos_api')
+  with patch.object(s.time,'time',return_value=1000):
+   assert [s.ingresar('inexistente','x','test')[1] for _ in range(3)]==[401,401,429]
+   assert s.ingresar(u,'x','test')[1]==429
+  with patch.object(s.time,'time',return_value=1061):
+   r,status=s.ingresar(u,'x','test'); assert status==200; assert s.ingresar(u,'x','otro')[1]==409; assert s.identidad(r['token']); s.salir(r['token']); assert s.identidad(r['token']) is None
+ print('OK: bloqueo, expiración del bloqueo, sesión única y revocación (hash válido simulado).')
