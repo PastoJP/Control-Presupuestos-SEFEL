@@ -20,8 +20,10 @@ from .styles import (
 )
 
 
+# Pantalla de autenticación; el servidor decide si las credenciales y la sesión son válidas.
 class LoginView:
 
+    # Configura la ventana principal y crea los controles de acceso.
     def __init__(self, ventana):
         self.ventana = ventana
 
@@ -37,10 +39,12 @@ class LoginView:
 
         self.crear_interfaz()
 
+    # Organiza encabezado y contenido del formulario.
     def crear_interfaz(self):
         self.crear_barra_superior()
         self.crear_contenido()
 
+    # Construye la franja corporativa con el título del sistema.
     def crear_barra_superior(self):
 
         barra_superior = tk.Frame(
@@ -78,6 +82,7 @@ class LoginView:
             padx=25
         )
 
+    # Crea el contenedor, textos de orientación y formulario de acceso.
     def crear_contenido(self):
 
         contenido = tk.Frame(
@@ -138,6 +143,7 @@ class LoginView:
 
         mensaje_inferior.pack()
 
+    # Construye las entradas de usuario y contraseña, oculta visualmente la clave y enlaza el botón y Enter.
     def crear_formulario(self, contenido):
 
         tarjeta = tk.Frame(
@@ -248,17 +254,23 @@ class LoginView:
             lambda event: self.iniciar_sesion()
         )
 
+    # Envía credenciales a la API; si falla muestra el mensaje y limpia ambos campos, si tiene éxito abre la vista principal con el rol recibido.
     def iniciar_sesion(self):
+        # Leer el usuario sin espacios exteriores y conservar la contraseña tal como se escribió.
         usuario=self.entrada_usuario.get().strip()
         clave=self.entrada_contrasena.get()
         try:
+            # Delegar la autenticación al servidor; la interfaz no verifica hashes localmente.
             rol=api.login(usuario,clave)
         except api.ErrorAPI as error:
             self.label_mensaje.config(text=str(error))
             import re, time
+            # Extraer el plazo del mensaje del servidor para mostrar una cuenta regresiva.
             segundos = re.search(r"(\d+) segundos", str(error))
             if segundos and "bloqueado" in str(error):
+                # Usar un reloj monotónico para que los cambios de hora del equipo no alteren el contador.
                 fin = time.monotonic() + int(segundos.group(1))
+                # Actualiza el contador visual usando tiempo monotónico y after, sin bloquear el bucle gráfico. No decide el bloqueo del servidor.
                 def cuenta():
                     import math
                     if not self.label_mensaje.winfo_exists(): return

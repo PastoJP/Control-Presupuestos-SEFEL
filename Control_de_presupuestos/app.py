@@ -4,6 +4,7 @@ from sefel.login import LoginView
 from sefel.cliente_api import ErrorAPI
 
 # Iniciamos el punto de entrada de la aplicación.
+# Encapsula la operación de main dentro de app para separar esta responsabilidad del resto del flujo.
 def main():
     ventana=tk.Tk()
     # Gestionamos las excepciones producidas por los eventos de la interfaz.

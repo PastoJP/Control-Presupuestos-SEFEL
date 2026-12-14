@@ -50,6 +50,7 @@ from .cliente_api import (
 
 
 # Vista o componente APUView del sistema.
+# Agrupa el estado y las operaciones de APUView dentro del módulo apu_view.
 class APUView:
 
     # ==================================================
@@ -314,6 +315,7 @@ class APUView:
         )
 
     # Abrimos la vista de recursos.
+    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
 
         # Abre el maestro de recursos, donde se pueden
@@ -329,6 +331,7 @@ class APUView:
         )
 
     # Abrimos la vista de partidas.
+    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Abre el maestro de partidas constructivas
@@ -343,6 +346,7 @@ class APUView:
         )
 
     # Abrimos la vista de presupuestos.
+    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
 
         # Abre el módulo de presupuestos manteniendo
@@ -357,6 +361,7 @@ class APUView:
         )
 
     # Abrimos la vista de gastos.
+    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
 
         # Abre el módulo de registro y consulta
@@ -371,6 +376,7 @@ class APUView:
         )
 
     # Abrimos la vista de comparacion.
+    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
 
         # Abre el módulo encargado de comparar
@@ -388,6 +394,7 @@ class APUView:
         )
 
     # Cerramos sesion.
+    # Encapsula la operación de cerrar sesion dentro de apu_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         # Elimina los elementos gráficos del módulo APU
@@ -574,6 +581,7 @@ class APUView:
         )
 
     # Cargamos partidas.
+    # Carga partidas y actualiza los datos utilizados por esta pantalla.
     def cargar_partidas(self):
 
         # Consulta las partidas activas registradas
@@ -652,6 +660,7 @@ class APUView:
             self.cargar_detalle()
 
     # Seleccionamos partida.
+    # Encapsula la operación de seleccionar partida dentro de apu_view para separar esta responsabilidad del resto del flujo.
     def seleccionar_partida(self, event=None):
 
         # Recupera el texto seleccionado por el usuario

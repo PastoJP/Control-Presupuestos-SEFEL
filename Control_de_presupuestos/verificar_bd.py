@@ -21,6 +21,7 @@ TABLAS = [
 
 
 # Verificamos base datos.
+# Encapsula la operación de verificar base datos dentro de verificar_bd para separar esta responsabilidad del resto del flujo.
 def verificar_base_datos(ruta):
     # Comprueba que exista el archivo antes de conectarse.
     # Esto evita crear accidentalmente una base de datos vacía.

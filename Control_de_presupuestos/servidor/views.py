@@ -11,9 +11,11 @@ from sefel.validaciones import argumentos, ErrorValidacion
 from . import seguridad
 from .operaciones import CATALOGO, GESTION, LECTURA
 
+# Devuelve el estado del servicio para las comprobaciones de disponibilidad.
 def estado_servidor(request):
     return JsonResponse({"estado":"activo", "servicio":os.environ.get("SEFEL_SERVICIO","auth")})
 
+# Punto de entrada HTTP: comprueba servicio, sesión, permisos y argumentos antes de ejecutar una operación permitida; convierte errores en respuestas JSON.
 @csrf_exempt
 @require_POST
 def api(request, operacion):
@@ -21,6 +23,7 @@ def api(request, operacion):
     try:
         if len(request.body)>65536:
             return JsonResponse({"error":"Solicitud demasiado grande"},status=413)
+        # Interpretar el cuerpo JSON; se espera un objeto con los datos de la operación.
         datos = json.loads(request.body)
         if not isinstance(datos,dict): raise ValueError()
         token = request.headers.get("Authorization", "").removeprefix("Bearer ")
@@ -29,6 +32,7 @@ def api(request, operacion):
             if not isinstance(usuario,str) or not isinstance(clave,str) or len(usuario)>128 or len(clave)>1024: raise ValueError()
             resultado, estado = seguridad.ingresar(usuario,clave,request.META.get("REMOTE_ADDR", "local"))
             return JsonResponse(resultado,status=estado)
+        # Consultar el rol desde la sesión del servidor, no desde un valor declarado por el cliente.
         rol = seguridad.identidad(token)
         if rol not in ("administrador","gerencia"):
             return JsonResponse({"error":"Sesión inválida o vencida"},status=401)
@@ -59,6 +63,7 @@ def api(request, operacion):
                 ]
 
             return JsonResponse({"resultado":hashlib.sha256(repr(datos).encode()).hexdigest()})
+        # Limitar las operaciones a la lista explícita del servicio antes de buscar funciones.
         permitidas = {"catalogo":CATALOGO,"gestion":GESTION}.get(servicio,[])
         if operacion not in permitidas:
             return JsonResponse({"error":"Operación no disponible"},status=404)
@@ -74,6 +79,7 @@ def api(request, operacion):
 
         # Ejecutamos la función utilizando los argumentos
         # recibidos desde la aplicación cliente.
+        # Validar firma, tipos y rangos antes de llamar a la operación autorizada.
         args, kwargs = argumentos(funcion, datos.get("args", []), datos.get("kwargs", {}))
         resultado = funcion(*args, **kwargs)
 

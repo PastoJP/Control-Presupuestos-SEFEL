@@ -7,8 +7,10 @@ from .styles import *
 
 
 # Vista o componente CotizacionesView del sistema.
+# Agrupa el estado y las operaciones de CotizacionesView dentro del módulo cotizaciones_view.
 class CotizacionesView:
 
+    # Inicializa el estado de la instancia con los argumentos recibidos antes de utilizar sus métodos.
     def __init__(self, ventana, usuario, rol):
         """
         Recibe la ventana principal, el usuario autenticado
@@ -358,6 +360,7 @@ class CotizacionesView:
             messagebox.showerror("Cotizaciones", str(error))
 
     # Seleccionamos cotizacion.
+    # Encapsula la operación de seleccionar cotizacion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def seleccionar_cotizacion(self, evento=None):
 
         seleccion = self.tabla.selection()
@@ -792,10 +795,12 @@ class CotizacionesView:
             pady=7
         ).pack(side="right", padx=8)
 
+    # Encapsula la operación de nueva cotizacion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def nueva_cotizacion(self):
         self.formulario_cotizacion()
 
     # Editamos cotizacion.
+    # Encapsula la operación de editar cotizacion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def editar_cotizacion(self):
         self.formulario_cotizacion(editar=True)
 
@@ -1501,6 +1506,7 @@ class CotizacionesView:
         )
 
     # Cerramos sesion.
+    # Encapsula la operación de cerrar sesion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         from .login import LoginView

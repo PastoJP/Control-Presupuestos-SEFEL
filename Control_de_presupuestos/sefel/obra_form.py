@@ -15,6 +15,7 @@ from .cliente_api import agregar_obra
 
 
 # Vista o componente ObraForm del sistema.
+# Agrupa el estado y las operaciones de ObraForm dentro del módulo obra_form.
 class ObraForm:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -32,6 +33,7 @@ class ObraForm:
         self.crear_interfaz()
 
     # Creamos interfaz.
+    # Construye o inicializa interfaz; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_interfaz(self):
 
         # Creamos el contenedor (contenedor).
@@ -139,6 +141,7 @@ class ObraForm:
         )
 
     # Procesamos los datos y ejecutamos el guardado correspondiente.
+    # Encapsula la operación de guardar dentro de obra_form para separar esta responsabilidad del resto del flujo.
     def guardar(self):
 
         nombre = self.entrada_nombre.get().strip()

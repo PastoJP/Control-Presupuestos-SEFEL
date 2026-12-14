@@ -24,6 +24,7 @@ from .cliente_api import (
 
 
 # Vista o componente MainView del sistema.
+# Agrupa el estado y las operaciones de MainView dentro del módulo main_view.
 class MainView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -38,6 +39,7 @@ class MainView:
         iniciar(self, lambda: self.filtrar_obras())
 
     # Limpiamos ventana.
+    # Encapsula la operación de limpiar ventana dentro de main_view para separar esta responsabilidad del resto del flujo.
     def limpiar_ventana(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
@@ -87,6 +89,7 @@ class MainView:
         )
 
     # Creamos cuerpo.
+    # Construye o inicializa cuerpo; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_cuerpo(self):
         cuerpo = tk.Frame(
             self.ventana,
@@ -102,6 +105,7 @@ class MainView:
         self.crear_contenido_principal(cuerpo)
 
     # Creamos menu lateral.
+    # Construye o inicializa menu lateral; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu_lateral(self, cuerpo):
 
         # Creamos el contenedor (menu).
@@ -244,6 +248,7 @@ class MainView:
         )
 
     # Creamos contenido principal.
+    # Construye o inicializa contenido principal; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido_principal(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -300,6 +305,7 @@ class MainView:
         self.crear_panel_obras(contenido)
 
     # Creamos panel obras.
+    # Construye o inicializa panel obras; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_panel_obras(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -466,6 +472,7 @@ class MainView:
         self.cargar_obras()
 
     # Abrimos nueva obra.
+    # Encapsula la operación de abrir nueva obra dentro de main_view para separar esta responsabilidad del resto del flujo.
     def abrir_nueva_obra(self):
         # Abre el asistente modal y actualiza el listado al guardar.
         from .asistente_view import Asistente
@@ -511,6 +518,7 @@ class MainView:
                 )
 
     # Filtramos obras.
+    # Encapsula la operación de filtrar obras dentro de main_view para separar esta responsabilidad del resto del flujo.
     def filtrar_obras(self, event=None):
 
         # Recuperamos el valor ingresado en texto busqueda.
@@ -548,6 +556,7 @@ class MainView:
         )
 
 
+    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Abre la pantalla del maestro de recursos.
@@ -595,6 +604,7 @@ class MainView:
         )
 
     # Abrimos la vista de presupuestos.
+    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -605,6 +615,7 @@ class MainView:
         )
 
     # Abrimos la vista de gastos.
+    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -615,6 +626,7 @@ class MainView:
         )
 
     # Abrimos la vista de comparacion.
+    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
         from .compare_view import CompareView
 
@@ -690,6 +702,7 @@ class MainView:
         )
 
 
+    # Abre el módulo de cotizaciones conservando la ventana y el contexto de usuario.
     def ir_cotizaciones(self):
         from .cotizaciones_view import CotizacionesView
         CotizacionesView(self.ventana, self.usuario, self.rol)

@@ -161,6 +161,7 @@ def generar_reporte(
 
     # Pie de página reutilizado en todos los reportes.
 
+    # Encapsula la operación de pie pagina dentro de reportes para separar esta responsabilidad del resto del flujo.
     def pie_pagina(canvas, doc):
 
         canvas.saveState()

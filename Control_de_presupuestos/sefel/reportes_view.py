@@ -15,6 +15,7 @@ from .reportes import (
 
 
 # Vista o componente ReportesView del sistema.
+# Agrupa el estado y las operaciones de ReportesView dentro del módulo reportes_view.
 class ReportesView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -373,6 +374,7 @@ class ReportesView:
         selector.current(0)
 
         # Procesamos la confirmación del usuario.
+        # Encapsula la operación de confirmar dentro de reportes_view para separar esta responsabilidad del resto del flujo.
         def confirmar():
 
             registro = registros[selector.current()]
@@ -420,6 +422,7 @@ class ReportesView:
             ]
 
             # Ejecutamos la generación solicitada.
+            # Encapsula la operación de generar dentro de reportes_view para separar esta responsabilidad del resto del flujo.
             def generar(partida):
 
                 self.guardar_reporte(
@@ -475,6 +478,7 @@ class ReportesView:
             ]
 
             # Ejecutamos la generación solicitada.
+            # Encapsula la operación de generar dentro de reportes_view para separar esta responsabilidad del resto del flujo.
             def generar(cotizacion):
 
                 self.guardar_reporte(
@@ -521,6 +525,7 @@ class ReportesView:
         MainView(self.ventana, self.usuario, self.rol)
 
     # Abrimos la vista de recursos.
+    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
 
         from .resources_view import ResourcesView
@@ -570,6 +575,7 @@ class ReportesView:
         )
 
     # Cerramos sesion.
+    # Encapsula la operación de cerrar sesion dentro de reportes_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         from .login import LoginView

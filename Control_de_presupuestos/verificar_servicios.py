@@ -21,6 +21,7 @@ SERVICIOS = {
 }
 
 
+# Encapsula la operación de verificar servicio dentro de verificar_servicios para separar esta responsabilidad del resto del flujo.
 def verificar_servicio(puerto):
     """
     Comprueba si el servicio responde correctamente
@@ -38,6 +39,7 @@ def verificar_servicio(puerto):
         return False
 
 
+# Encapsula la operación de esperar servicios dentro de verificar_servicios para separar esta responsabilidad del resto del flujo.
 def esperar_servicios():
     """
     Espera hasta 30 segundos aproximadamente para

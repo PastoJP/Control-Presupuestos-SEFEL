@@ -34,6 +34,7 @@ from .cliente_api import (
 )
 
 # Vista o componente BudgetView del sistema.
+# Agrupa el estado y las operaciones de BudgetView dentro del módulo budget_view.
 class BudgetView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -55,11 +56,13 @@ class BudgetView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_presupuestos())
 
+    # Encapsula la operación de limpiar dentro de budget_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
     # Creamos interfaz.
+    # Construye o inicializa interfaz; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
@@ -108,6 +111,7 @@ class BudgetView:
         self.crear_contenido(cuerpo)
 
     # Creamos barra superior.
+    # Construye o inicializa barra superior; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -141,6 +145,7 @@ class BudgetView:
         )
 
     # Creamos menu.
+    # Construye o inicializa menu; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -258,6 +263,7 @@ class BudgetView:
         )
 
     # Creamos contenido.
+    # Construye o inicializa contenido; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -1536,6 +1542,7 @@ class BudgetView:
             )
         )
 
+    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Permite acceder al maestro de recursos desde
@@ -1560,6 +1567,7 @@ class BudgetView:
         )
 
     # Abrimos la vista de partidas.
+    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1580,6 +1588,7 @@ class BudgetView:
         )
 
     # Abrimos la vista de obras.
+    # Abre el módulo de obras conservando la ventana y el contexto de usuario.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -1615,6 +1624,7 @@ class BudgetView:
         )
 
     # Abrimos la vista de gastos.
+    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -1625,6 +1635,7 @@ class BudgetView:
         )
 
     # Abrimos la vista de comparacion.
+    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
         from .compare_view import CompareView
 

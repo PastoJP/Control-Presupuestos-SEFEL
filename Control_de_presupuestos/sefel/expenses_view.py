@@ -24,6 +24,7 @@ from .cliente_api import (
 
 
 # Vista o componente ExpensesView del sistema.
+# Agrupa el estado y las operaciones de ExpensesView dentro del módulo expenses_view.
 class ExpensesView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -44,11 +45,13 @@ class ExpensesView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_gastos())
 
+    # Encapsula la operación de limpiar dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
     # Creamos interfaz.
+    # Construye o inicializa interfaz; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
@@ -67,6 +70,7 @@ class ExpensesView:
         self.crear_contenido(cuerpo)
 
     # Creamos barra superior.
+    # Construye o inicializa barra superior; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -100,6 +104,7 @@ class ExpensesView:
         )
 
     # Creamos menu.
+    # Construye o inicializa menu; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -223,6 +228,7 @@ class ExpensesView:
         )
 
     # Creamos contenido.
+    # Construye o inicializa contenido; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -273,6 +279,7 @@ class ExpensesView:
 
     # FORMULARIO
 
+    # Construye o inicializa formulario; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_formulario(self, contenido):
         self.panel_formulario = tk.Frame(
             contenido,
@@ -523,6 +530,7 @@ class ExpensesView:
 
     # TABLA
 
+    # Construye o inicializa tabla; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_tabla(self, contenido):
         panel_tabla = tk.Frame(
             contenido,
@@ -682,6 +690,7 @@ class ExpensesView:
 
     # OBRAS
 
+    # Carga obras y actualiza los datos utilizados por esta pantalla.
     def cargar_obras(self):
         self.obras = obtener_obras()
 
@@ -694,6 +703,7 @@ class ExpensesView:
 
     # VALIDACIONES
 
+    # Recupera datos formulario para que el módulo que llama pueda utilizar el resultado.
     def obtener_datos_formulario(self):
         indice = self.combo_obra.current()
 
@@ -805,6 +815,7 @@ class ExpensesView:
 
     # GUARDAR NUEVO GASTO
 
+    # Encapsula la operación de guardar gasto dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def guardar_gasto(self):
         # Si estamos editando, el mismo botón guarda cambios.
         if self.gasto_editando_id is not None:
@@ -844,6 +855,7 @@ class ExpensesView:
 
     # EDITAR GASTO
 
+    # Encapsula la operación de editar gasto seleccionado dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def editar_gasto_seleccionado(self, event=None):
         seleccion = self.tabla.selection()
 
@@ -970,6 +982,7 @@ class ExpensesView:
 
     # GUARDAR CAMBIOS
 
+    # Encapsula la operación de guardar cambios dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def guardar_cambios(self):
         # Comprobamos la condición requerida antes de continuar.
         if self.gasto_editando_id is None:
@@ -1009,6 +1022,7 @@ class ExpensesView:
 
     # CANCELAR EDICIÓN
 
+    # Encapsula la operación de cancelar edicion dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def cancelar_edicion(self):
         self.gasto_editando_id = None
 
@@ -1062,6 +1076,7 @@ class ExpensesView:
 
     # CARGAR GASTOS
 
+    # Carga gastos y actualiza los datos utilizados por esta pantalla.
     def cargar_gastos(self):
         for registro in self.tabla.get_children():
             self.tabla.delete(
@@ -1095,6 +1110,7 @@ class ExpensesView:
 
             self.ids_gastos[fila] = gasto_id
 
+    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Permite acceder al maestro de recursos desde
@@ -1119,6 +1135,7 @@ class ExpensesView:
         )
 
     # Abrimos la vista de partidas.
+    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1140,6 +1157,7 @@ class ExpensesView:
 
     # NAVEGACIÓN
 
+    # Abre el módulo de obras conservando la ventana y el contexto de usuario.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -1150,6 +1168,7 @@ class ExpensesView:
         )
 
     # Abrimos la vista de presupuestos.
+    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -1160,6 +1179,7 @@ class ExpensesView:
         )
 
     # Abrimos la vista de comparacion.
+    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
         from .compare_view import CompareView
 

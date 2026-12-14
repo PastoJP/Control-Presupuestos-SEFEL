@@ -44,6 +44,7 @@ def base_datos_existe():
     return os.path.isfile(ruta)
 
 
+# Recupera conexion para que el módulo que llama pueda utilizar el resultado.
 def obtener_conexion():
     """
     Establece una conexión con la base de datos configurada.
@@ -92,6 +93,7 @@ def generar_hash_contrasena(contrasena, salt=None):
     return salt.hex(), hash_contrasena.hex()
 
 
+# Encapsula la operación de verificar hash contrasena dentro de database para separar esta responsabilidad del resto del flujo.
 def verificar_hash_contrasena(contrasena, salt_hex, hash_guardado):
     """
     Comprueba una contraseña ingresada contra el hash
@@ -111,6 +113,7 @@ def verificar_hash_contrasena(contrasena, salt_hex, hash_guardado):
     )
 
 
+# Construye o inicializa usuario; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_usuario(
     usuario,
     contrasena,
@@ -160,6 +163,7 @@ def crear_usuario(
         conexion.close()
 
 
+# Encapsula la operación de verificar usuario dentro de database para separar esta responsabilidad del resto del flujo.
 def verificar_usuario(usuario, contrasena):
     """
     Verifica que el usuario exista y que la contraseña
@@ -198,6 +202,7 @@ def verificar_usuario(usuario, contrasena):
     )
 
 # Obtenemos rol usuario.
+# Recupera rol usuario para que el módulo que llama pueda utilizar el resultado.
 def obtener_rol_usuario(usuario):
 
     # Abrimos la conexión con la base de datos.
@@ -224,6 +229,7 @@ def obtener_rol_usuario(usuario):
 
     return None
 
+# Construye o inicializa usuario administrador; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_usuario_administrador():
     """
     Crea el usuario administrador inicial solamente
@@ -256,6 +262,7 @@ def crear_usuario_administrador():
             "123"
         )
 
+# Construye o inicializa usuario gerencia; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_usuario_gerencia():
     """
     Crea el usuario de gerencia solamente
@@ -291,6 +298,7 @@ def crear_usuario_gerencia():
 
 # CREACIÓN DE BASE DE DATOS
 
+# Construye o inicializa base datos; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_base_datos():
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -549,6 +557,7 @@ def crear_base_datos():
 
 # OBRAS
 
+# Encapsula la operación de agregar obra dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_obra(nombre, descripcion):
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -569,6 +578,7 @@ def agregar_obra(nombre, descripcion):
 
 
 # Obtenemos obras.
+# Recupera obras para que el módulo que llama pueda utilizar el resultado.
 def obtener_obras():
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -591,6 +601,7 @@ def obtener_obras():
 
 # PRESUPUESTOS
 
+# Encapsula la operación de agregar presupuesto dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_presupuesto(obra_id, partida, monto):
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -659,6 +670,7 @@ def obtener_total_presupuesto_obra(obra_id):
 
 # GASTOS
 
+# Encapsula la operación de agregar gasto dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_gasto(obra_id, partida, concepto, monto, fecha):
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -741,6 +753,7 @@ def obtener_total_gastos_obra(obra_id):
 
 # COMPARACIÓN DE COSTOS
 
+# Recupera resumen costos para que el módulo que llama pueda utilizar el resultado.
 def obtener_resumen_costos():
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -952,6 +965,7 @@ def agregar_recurso(codigo, nombre, categoria, unidad, precio_unitario):
         conexion.close()
 
 
+# Recupera recursos para que el módulo que llama pueda utilizar el resultado.
 def obtener_recursos():
     """
     Consulta todos los recursos registrados, incluyendo
@@ -1046,6 +1060,7 @@ def actualizar_recurso(
         conexion.close()
 
 
+# Encapsula la operación de desactivar recurso dentro de database para separar esta responsabilidad del resto del flujo.
 def desactivar_recurso(recurso_id):
     """
     Cambia el estado de un recurso de activo a inactivo.
@@ -1079,6 +1094,7 @@ def desactivar_recurso(recurso_id):
         conexion.close()
 
 
+# Encapsula la operación de activar recurso dentro de database para separar esta responsabilidad del resto del flujo.
 def activar_recurso(recurso_id):
     """
     Permite volver a habilitar un recurso desactivado
@@ -1108,6 +1124,7 @@ def activar_recurso(recurso_id):
         conexion.close()
 
 
+# Encapsula la operación de buscar recursos dentro de database para separar esta responsabilidad del resto del flujo.
 def buscar_recursos(texto):
     """
     Busca recursos utilizando su código, nombre o categoría.
@@ -1222,6 +1239,7 @@ def agregar_partida(codigo, nombre, descripcion, unidad):
         conexion.close()
 
 
+# Recupera partidas para que el módulo que llama pueda utilizar el resultado.
 def obtener_partidas():
     """
     Consulta todas las partidas registradas,
@@ -1255,6 +1273,7 @@ def obtener_partidas():
         conexion.close()
 
 
+# Encapsula la operación de actualizar partida dentro de database para separar esta responsabilidad del resto del flujo.
 def actualizar_partida(
     partida_id,
     codigo,
@@ -1307,6 +1326,7 @@ def actualizar_partida(
         conexion.close()
 
 
+# Encapsula la operación de desactivar partida dentro de database para separar esta responsabilidad del resto del flujo.
 def desactivar_partida(partida_id):
     """
     Deshabilita una partida sin eliminarla
@@ -1337,6 +1357,7 @@ def desactivar_partida(partida_id):
         conexion.close()
 
 
+# Encapsula la operación de activar partida dentro de database para separar esta responsabilidad del resto del flujo.
 def activar_partida(partida_id):
     """
     Reactiva una partida previamente deshabilitada,
@@ -1365,6 +1386,7 @@ def activar_partida(partida_id):
         conexion.close()
 
 
+# Encapsula la operación de buscar partidas dentro de database para separar esta responsabilidad del resto del flujo.
 def buscar_partidas(texto):
     """
     Busca partidas mediante su código, nombre
@@ -1463,6 +1485,7 @@ def obtener_partidas_activas():
         conexion.close()
 
 
+# Recupera recursos activos para que el módulo que llama pueda utilizar el resultado.
 def obtener_recursos_activos():
     """
     Consulta los recursos activos que pueden incorporarse
@@ -1504,6 +1527,7 @@ def obtener_recursos_activos():
 
         conexion.close()
 
+# Encapsula la operación de agregar recurso apu dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_recurso_apu(partida_id, recurso_id, cantidad):
     """
     Asocia un recurso activo a una partida activa,
@@ -1589,6 +1613,7 @@ def agregar_recurso_apu(partida_id, recurso_id, cantidad):
 
         conexion.close()
 
+# Encapsula la operación de actualizar cantidad apu dentro de database para separar esta responsabilidad del resto del flujo.
 def actualizar_cantidad_apu(detalle_id, cantidad):
     """
     Modifica la cantidad de un recurso que ya se
@@ -1667,6 +1692,7 @@ def actualizar_cantidad_apu(detalle_id, cantidad):
 
         conexion.close()
 
+# Encapsula la operación de eliminar recurso apu dentro de database para separar esta responsabilidad del resto del flujo.
 def eliminar_recurso_apu(detalle_id):
     """
     Elimina la asociación entre un recurso y una partida,
@@ -1713,6 +1739,7 @@ def eliminar_recurso_apu(detalle_id):
 
         conexion.close()
 
+# Recupera detalle apu para que el módulo que llama pueda utilizar el resultado.
 def obtener_detalle_apu(partida_id):
     """
     Consulta todos los recursos asociados a una partida,
@@ -1771,6 +1798,7 @@ def obtener_detalle_apu(partida_id):
 
         conexion.close()
 
+# Recupera total apu para que el módulo que llama pueda utilizar el resultado.
 def obtener_total_apu(partida_id):
     """
     Calcula el costo unitario directo de una partida

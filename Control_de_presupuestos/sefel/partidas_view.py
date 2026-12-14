@@ -37,6 +37,7 @@ from .cliente_api import (
 
 
 # Vista o componente PartidasView del sistema.
+# Agrupa el estado y las operaciones de PartidasView dentro del módulo partidas_view.
 class PartidasView:
 
     # ==================================================
@@ -64,6 +65,7 @@ class PartidasView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_partidas())
 
+    # Encapsula la operación de limpiar dentro de partidas_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
 
         # Elimina los elementos gráficos de la pantalla
@@ -502,6 +504,7 @@ class PartidasView:
         )
 
     # Cargamos partidas.
+    # Carga partidas y actualiza los datos utilizados por esta pantalla.
     def cargar_partidas(self):
 
         # Obtiene el texto ingresado en el buscador.
@@ -597,6 +600,7 @@ class PartidasView:
         return True
 
     # Obtenemos seleccion.
+    # Recupera seleccion para que el módulo que llama pueda utilizar el resultado.
     def obtener_seleccion(self):
 
         # Comprueba que el usuario haya seleccionado
@@ -977,6 +981,7 @@ class PartidasView:
         )
 
     # Abrimos la vista de recursos.
+    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
 
         from .resources_view import ResourcesView
@@ -988,6 +993,7 @@ class PartidasView:
         )
 
     # Abrimos la vista de presupuestos.
+    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
 
         from .budget_view import BudgetView
@@ -999,6 +1005,7 @@ class PartidasView:
         )
 
     # Abrimos la vista de gastos.
+    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
 
         from .expenses_view import ExpensesView
@@ -1010,6 +1017,7 @@ class PartidasView:
         )
 
     # Abrimos la vista de comparacion.
+    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
 
         from .compare_view import CompareView
@@ -1021,6 +1029,7 @@ class PartidasView:
         )
 
     # Cerramos sesion.
+    # Encapsula la operación de cerrar sesion dentro de partidas_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         # Elimina la interfaz actual y devuelve al usuario

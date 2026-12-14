@@ -13,6 +13,7 @@ def iniciar(vista, actualizar):
     activo=False
     titulo=ventana.title().split(" | Sin conexión")[0]
     # Consultamos la revisión de datos en el servidor.
+    # Encapsula la operación de consultar dentro de sincronizacion para separar esta responsabilidad del resto del flujo.
     def consultar():
         # Controlamos las excepciones que puedan producirse durante la operación.
         try:

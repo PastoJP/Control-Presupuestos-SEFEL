@@ -46,11 +46,13 @@ class CompareView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.filtrar_comparacion())
 
+    # Encapsula la operación de limpiar dentro de compare_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
     # Creamos interfaz.
+    # Construye o inicializa interfaz; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
@@ -65,6 +67,7 @@ class CompareView:
         self.crear_contenido(cuerpo)
 
     # Creamos barra superior.
+    # Construye o inicializa barra superior; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -91,6 +94,7 @@ class CompareView:
         ).pack(side="right", padx=25)
 
     # Creamos menu.
+    # Construye o inicializa menu; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -200,6 +204,7 @@ class CompareView:
         )
 
     # Creamos contenido.
+    # Construye o inicializa contenido; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -232,6 +237,7 @@ class CompareView:
         self.cargar_comparacion()
 
     # Creamos panel resumen.
+    # Construye o inicializa panel resumen; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_panel_resumen(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -322,6 +328,7 @@ class CompareView:
 
 
     # Creamos panel detalle.
+    # Construye o inicializa panel detalle; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_panel_detalle(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -395,6 +402,7 @@ class CompareView:
         self.label_totales.pack(anchor="e", pady=(10, 0))
 
     # Cargamos comparacion.
+    # Carga comparacion y actualiza los datos utilizados por esta pantalla.
     def cargar_comparacion(self, filtro=""):
         for registro in self.tabla.get_children():
             self.tabla.delete(registro)
@@ -462,6 +470,7 @@ class CompareView:
             self.seleccionar_obra()
 
     # Seleccionamos obra.
+    # Encapsula la operación de seleccionar obra dentro de compare_view para separar esta responsabilidad del resto del flujo.
     def seleccionar_obra(self, event=None):
         seleccion = self.tabla.selection()
 
@@ -482,6 +491,7 @@ class CompareView:
         self.cargar_detalle_partidas(obra_id, nombre_obra)
 
     # Cargamos detalle partidas.
+    # Carga detalle partidas y actualiza los datos utilizados por esta pantalla.
     def cargar_detalle_partidas(self, obra_id, nombre_obra):
         for registro in self.tabla_detalle.get_children():
             self.tabla_detalle.delete(registro)
@@ -544,10 +554,12 @@ class CompareView:
         )
 
     # Filtramos comparacion.
+    # Encapsula la operación de filtrar comparacion dentro de compare_view para separar esta responsabilidad del resto del flujo.
     def filtrar_comparacion(self, event=None):
         texto = self.entrada_busqueda.get()
         self.cargar_comparacion(texto)
 
+    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Permite acceder al maestro de recursos desde
@@ -570,6 +582,7 @@ class CompareView:
         )
 
     # Abrimos la vista de partidas.
+    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -590,6 +603,7 @@ class CompareView:
         )
 
     # Abrimos la vista de obras.
+    # Abre el módulo de obras conservando la ventana y el contexto de usuario.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -601,6 +615,7 @@ class CompareView:
 
 
     # Abrimos la vista de presupuestos.
+    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -612,6 +627,7 @@ class CompareView:
 
 
     # Abrimos la vista de gastos.
+    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 

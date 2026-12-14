@@ -4,6 +4,7 @@ import os
 import sys
 
 
+# Encapsula la operación de main dentro de manage para separar esta responsabilidad del resto del flujo.
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'servidor.settings')
