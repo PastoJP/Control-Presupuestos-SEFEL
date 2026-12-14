@@ -12,6 +12,13 @@ def main():
         else: ventana._report_exception_original(tipo,valor,traza)
     ventana._report_exception_original=ventana.report_callback_exception
     ventana.report_callback_exception=error
+    # Revoca la sesión al cerrar la ventana principal.
+    from sefel import cliente_api as api
+    def cerrar():
+        try: api.logout()
+        except ErrorAPI: pass
+        ventana.destroy()
+    ventana.protocol("WM_DELETE_WINDOW", cerrar)
     LoginView(ventana)
     ventana.mainloop()
 

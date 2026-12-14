@@ -148,6 +148,7 @@ class MainView:
             ("Partidas", self.ir_partidas),
             ("APU", self.ir_apu),
             ("Presupuestos", self.ir_presupuestos),
+            ("Cotizaciones", self.ir_cotizaciones),
             ("Gastos", self.ir_gastos),
             ("Comparar costos", self.ir_comparacion),
             ("Reportes", self.ir_reportes)
@@ -411,7 +412,7 @@ class MainView:
 
         self.tabla.heading(
             "accion",
-            text="Acción"
+            text="Código de obra"
         )
 
         self.tabla.column(
@@ -466,13 +467,10 @@ class MainView:
 
     # Abrimos nueva obra.
     def abrir_nueva_obra(self):
-        ObraForm(
-            self.ventana,
-            self.usuario,
-            self.cargar_obras
-        )
+        # Abre el asistente modal y actualiza el listado al guardar.
+        from .asistente_view import Asistente
+        Asistente(self.ventana, self.cargar_obras)
 
-    # Cargamos obras.
     def cargar_obras(self, filtro=""):
 
         for registro in self.tabla.get_children():
@@ -508,7 +506,7 @@ class MainView:
                         nombre,
                         f"$ {presupuesto:,.0f}",
                         f"$ {gastos:,.0f}",
-                        "Ver costos"
+                        f"OBR-{obra_id:06d}"
                     )
                 )
 
@@ -691,3 +689,7 @@ class MainView:
             self.rol
         )
 
+
+    def ir_cotizaciones(self):
+        from .cotizaciones_view import CotizacionesView
+        CotizacionesView(self.ventana, self.usuario, self.rol)

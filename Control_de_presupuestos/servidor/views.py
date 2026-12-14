@@ -2,7 +2,7 @@
 import json
 import os
 import sqlite3
-from sefel import cotizaciones, identificadores
+from sefel import cotizaciones, identificadores, proyecto_guiado
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
@@ -72,7 +72,7 @@ def api(request, operacion):
         if rol != "administrador" and operacion not in LECTURA:
             return JsonResponse({"error":"Permiso denegado"},status=403)
                 # Buscamos la operación solicitada en el módulo de cotizaciones.
-        funcion = getattr(identificadores, operacion, None) or getattr(cotizaciones, operacion, None)
+        funcion = getattr(proyecto_guiado, operacion, None) or getattr(identificadores, operacion, None) or getattr(cotizaciones, operacion, None)
 
         # Si la operación no pertenece a cotizaciones,
         # utilizamos las funciones originales de database.py.
