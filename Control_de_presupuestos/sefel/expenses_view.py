@@ -2,6 +2,10 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
 
+from .presentacion import moneda_cl, numero_entrada, error_consulta, restaurar_seleccion
+from .validaciones import ErrorValidacion
+from .cliente_api import ErrorAPI
+
 from .styles import (
     COLOR_PRINCIPAL,
     COLOR_FONDO,
@@ -24,7 +28,6 @@ from .cliente_api import (
 
 
 # Vista o componente ExpensesView del sistema.
-# Agrupa el estado y las operaciones de ExpensesView dentro del módulo expenses_view.
 class ExpensesView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -39,19 +42,18 @@ class ExpensesView:
 
         # Relaciona cada fila de la tabla con el ID real del gasto.
         self.ids_gastos = {}
+        self.datos_gastos = {}
 
         self.limpiar()
         self.crear_interfaz()
         from .sincronizacion import iniciar
-        iniciar(self, lambda: self.cargar_gastos())
+        iniciar(self, self.actualizar_catalogos)
 
-    # Encapsula la operación de limpiar dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
     # Creamos interfaz.
-    # Construye o inicializa interfaz; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
@@ -70,7 +72,6 @@ class ExpensesView:
         self.crear_contenido(cuerpo)
 
     # Creamos barra superior.
-    # Construye o inicializa barra superior; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -104,7 +105,6 @@ class ExpensesView:
         )
 
     # Creamos menu.
-    # Construye o inicializa menu; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -228,7 +228,6 @@ class ExpensesView:
         )
 
     # Creamos contenido.
-    # Construye o inicializa contenido; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -279,7 +278,6 @@ class ExpensesView:
 
     # FORMULARIO
 
-    # Construye o inicializa formulario; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_formulario(self, contenido):
         self.panel_formulario = tk.Frame(
             contenido,
@@ -346,7 +344,7 @@ class ExpensesView:
 
         tk.Label(
             self.panel_formulario,
-            text="Partida",
+            text="Partida *",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO,
             font=FUENTE_NORMAL_NEGRITA
@@ -375,7 +373,7 @@ class ExpensesView:
 
         tk.Label(
             self.panel_formulario,
-            text="Concepto",
+            text="Concepto *",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO,
             font=FUENTE_NORMAL_NEGRITA
@@ -404,7 +402,7 @@ class ExpensesView:
 
         tk.Label(
             self.panel_formulario,
-            text="Monto",
+            text="Monto * (sin separador de miles)",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO,
             font=FUENTE_NORMAL_NEGRITA
@@ -421,6 +419,11 @@ class ExpensesView:
             font=FUENTE_ENTRADA
         )
 
+        from .interfaz_profesional import validar_en_campo
+        validar_en_campo(self.entrada_monto,lambda v:numero_entrada(v,"Monto",positivo=True))
+        from .validaciones import texto
+        validar_en_campo(self.entrada_partida,lambda v:texto(v,"Partida"))
+        validar_en_campo(self.entrada_concepto,lambda v:texto(v,"Concepto"))
         self.entrada_monto.grid(
             row=4,
             column=0,
@@ -433,7 +436,7 @@ class ExpensesView:
 
         tk.Label(
             self.panel_formulario,
-            text="Fecha",
+            text="Fecha * (DD-MM-AAAA)",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO,
             font=FUENTE_NORMAL_NEGRITA
@@ -450,6 +453,7 @@ class ExpensesView:
             font=FUENTE_ENTRADA
         )
 
+        validar_en_campo(self.entrada_fecha,lambda v:datetime.strptime(v,"%d-%m-%Y"))
         self.entrada_fecha.grid(
             row=4,
             column=1,
@@ -460,7 +464,7 @@ class ExpensesView:
 
         self.entrada_fecha.insert(
             0,
-            "18-11-2026"
+            datetime.now().strftime("%d-%m-%Y")
         )
 
         # BOTONES
@@ -530,7 +534,6 @@ class ExpensesView:
 
     # TABLA
 
-    # Construye o inicializa tabla; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_tabla(self, contenido):
         panel_tabla = tk.Frame(
             contenido,
@@ -630,7 +633,7 @@ class ExpensesView:
 
         self.tabla.column(
             "obra",
-            width=160
+            width=210
         )
 
         self.tabla.column(
@@ -690,20 +693,33 @@ class ExpensesView:
 
     # OBRAS
 
-    # Carga obras y actualiza los datos utilizados por esta pantalla.
     def cargar_obras(self):
-        self.obras = obtener_obras()
-
-        nombres = [
-            obra[1]
-            for obra in self.obras
+        # Conserva la selección usando el identificador, nunca el nombre.
+        anterior = self.combo_obra.current()
+        obra_id = self.obras[anterior][0] if 0 <= anterior < len(self.obras) else None
+        try:
+            obras = obtener_obras()
+        except ErrorAPI as error:
+            return error_consulta(self, "Obras", error)
+        self.obras = obras
+        self.combo_obra["values"] = [
+            f"OBR-{obra[0]:06d} | {obra[1]}" for obra in obras
         ]
+        indice = next((i for i, obra in enumerate(obras) if obra[0] == obra_id), -1)
+        if indice >= 0:
+            self.combo_obra.current(indice)
+        else:
+            self.combo_obra.set("")
+        return True
 
-        self.combo_obra["values"] = nombres
+    def actualizar_catalogos(self):
+        # Gerencia no dispone del formulario de registro.
+        if self.rol == "administrador" and not self.cargar_obras():
+            return False
+        return self.cargar_gastos()
 
     # VALIDACIONES
 
-    # Recupera datos formulario para que el módulo que llama pueda utilizar el resultado.
     def obtener_datos_formulario(self):
         indice = self.combo_obra.current()
 
@@ -744,33 +760,12 @@ class ExpensesView:
             )
             return None
 
-        # Validar que el monto sea numérico
+        # Valida antes de enviar; acepta el separador decimal chileno.
         try:
-            monto = float(
-                monto_texto
-            )
-
-        except ValueError:
-            messagebox.showerror(
-                "Monto inválido",
-                "El monto debe ser un valor numérico."
-            )
-            return None
-
-        # Validar monto negativo
-        if monto < 0:
-            messagebox.showerror(
-                "Monto inválido",
-                "El monto no puede ser negativo."
-            )
-            return None
-
-        # Validar monto igual a cero
-        if monto == 0:
-            messagebox.showerror(
-                "Monto inválido",
-                "El monto debe ser mayor que cero."
-            )
+            monto = numero_entrada(monto_texto, "Monto", positivo=True)
+        except ErrorValidacion as error:
+            messagebox.showerror("Monto inválido", str(error))
+            self.entrada_monto.focus_set()
             return None
 
         # Validar fecha vacía
@@ -815,8 +810,9 @@ class ExpensesView:
 
     # GUARDAR NUEVO GASTO
 
-    # Encapsula la operación de guardar gasto dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def guardar_gasto(self):
+        if self.rol != "administrador":
+            return
         # Si estamos editando, el mismo botón guarda cambios.
         if self.gasto_editando_id is not None:
             self.guardar_cambios()
@@ -835,13 +831,12 @@ class ExpensesView:
         monto = datos[3]
         fecha = datos[4]
 
-        agregar_gasto(
-            obra_id,
-            partida,
-            concepto,
-            monto,
-            fecha
-        )
+        try:
+            agregar_gasto(obra_id, partida, concepto, monto, fecha)
+        except ErrorAPI as error:
+            # El usuario conserva sus datos si falla el guardado.
+            messagebox.showerror("No se pudo guardar el gasto", str(error))
+            return
 
         # Informamos al usuario del resultado de la operación.
         messagebox.showinfo(
@@ -855,8 +850,9 @@ class ExpensesView:
 
     # EDITAR GASTO
 
-    # Encapsula la operación de editar gasto seleccionado dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def editar_gasto_seleccionado(self, event=None):
+        if self.rol != "administrador":
+            return
         seleccion = self.tabla.selection()
 
         # Comprobamos la condición requerida antes de continuar.
@@ -877,47 +873,26 @@ class ExpensesView:
         if gasto_id is None:
             return
 
-        valores = self.tabla.item(
-            fila,
-            "values"
-        )
-
-        # Comprobamos la condición requerida antes de continuar.
-        if not valores:
+        # El importe de pantalla es solo visual. Se edita el valor original
+        # y se elige la obra por ID incluso si dos obras tienen igual nombre.
+        registro = self.datos_gastos.get(gasto_id)
+        if registro is None:
+            messagebox.showwarning("Gasto", "El registro ya no está disponible.")
             return
-
-        nombre_obra = valores[0]
-        partida = valores[1]
-        concepto = valores[2]
-        monto_texto = str(
-            valores[3]
-        )
-        fecha = valores[4]
-
-        # El monto de la tabla viene como "$ 100,000".
-        monto_texto = (
-            monto_texto
-            .replace("$", "")
-            .replace(",", "")
-            .strip()
-        )
-
+        _, _, partida, concepto, monto, fecha, obra_id = registro
+        monto_texto = str(monto)
+        indice_obra = next((i for i, obra in enumerate(self.obras)
+                            if obra[0] == obra_id), -1)
+        if indice_obra < 0:
+            if not self.cargar_obras():
+                return
+            indice_obra = next((i for i, obra in enumerate(self.obras)
+                                if obra[0] == obra_id), -1)
+        if indice_obra < 0:
+            messagebox.showerror("Gasto", "La obra asociada ya no está disponible.")
+            return
         self.gasto_editando_id = gasto_id
-
-        # Seleccionar obra.
-        nombres_obras = [
-            obra[1]
-            for obra in self.obras
-        ]
-
-        if nombre_obra in nombres_obras:
-            indice_obra = nombres_obras.index(
-                nombre_obra
-            )
-
-            self.combo_obra.current(
-                indice_obra
-            )
+        self.combo_obra.current(indice_obra)
 
         # Cargar partida.
         self.entrada_partida.delete(
@@ -982,8 +957,9 @@ class ExpensesView:
 
     # GUARDAR CAMBIOS
 
-    # Encapsula la operación de guardar cambios dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def guardar_cambios(self):
+        if self.rol != "administrador":
+            return
         # Comprobamos la condición requerida antes de continuar.
         if self.gasto_editando_id is None:
             return
@@ -1001,14 +977,15 @@ class ExpensesView:
         monto = datos[3]
         fecha = datos[4]
 
-        actualizar_gasto(
-            self.gasto_editando_id,
-            obra_id,
-            partida,
-            concepto,
-            monto,
-            fecha
-        )
+        try:
+            resultado = actualizar_gasto(self.gasto_editando_id, obra_id, partida,
+                                         concepto, monto, fecha)
+        except ErrorAPI as error:
+            messagebox.showerror("No se pudo actualizar el gasto", str(error))
+            return
+        if not resultado:
+            messagebox.showwarning("Gasto", "El registro ya no existe. No se guardaron cambios.")
+            return
 
         # Informamos al usuario del resultado de la operación.
         messagebox.showinfo(
@@ -1022,7 +999,6 @@ class ExpensesView:
 
     # CANCELAR EDICIÓN
 
-    # Encapsula la operación de cancelar edicion dentro de expenses_view para separar esta responsabilidad del resto del flujo.
     def cancelar_edicion(self):
         self.gasto_editando_id = None
 
@@ -1071,46 +1047,32 @@ class ExpensesView:
 
         self.entrada_fecha.insert(
             0,
-            "18-11-2026"
+            datetime.now().strftime("%d-%m-%Y")
         )
 
     # CARGAR GASTOS
 
-    # Carga gastos y actualiza los datos utilizados por esta pantalla.
     def cargar_gastos(self):
+        # Consultar primero; una caída de red no debe vaciar la última tabla.
+        try:
+            gastos = obtener_gastos()
+        except ErrorAPI as error:
+            return error_consulta(self, "Gastos", error)
+        seleccion = self.tabla.selection()
         for registro in self.tabla.get_children():
-            self.tabla.delete(
-                registro
-            )
-
+            self.tabla.delete(registro)
         self.ids_gastos.clear()
-
-        # Obtenemos gastos.
-        gastos = obtener_gastos()
-
+        self.datos_gastos.clear()
         for gasto in gastos:
-            gasto_id = gasto[0]
-            nombre_obra = gasto[1]
-            partida = gasto[2]
-            concepto = gasto[3]
-            monto = gasto[4]
-            fecha = gasto[5]
-
-            fila = self.tabla.insert(
-                "",
-                "end",
-                values=(
-                    nombre_obra,
-                    partida,
-                    concepto,
-                    f"$ {monto:,.0f}",
-                    fecha
-                )
-            )
-
+            gasto_id, nombre_obra, partida, concepto, monto, fecha, obra_id = gasto
+            fila = self.tabla.insert("", "end", iid=str(gasto_id), values=(
+                f"OBR-{obra_id:06d} | {nombre_obra}", partida, concepto,
+                moneda_cl(monto), fecha))
             self.ids_gastos[fila] = gasto_id
+            self.datos_gastos[gasto_id] = gasto
+        restaurar_seleccion(self.tabla, seleccion)
+        return True
 
-    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Permite acceder al maestro de recursos desde
@@ -1135,7 +1097,6 @@ class ExpensesView:
         )
 
     # Abrimos la vista de partidas.
-    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1157,7 +1118,6 @@ class ExpensesView:
 
     # NAVEGACIÓN
 
-    # Abre el módulo de obras conservando la ventana y el contexto de usuario.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -1168,7 +1128,6 @@ class ExpensesView:
         )
 
     # Abrimos la vista de presupuestos.
-    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -1179,7 +1138,6 @@ class ExpensesView:
         )
 
     # Abrimos la vista de comparacion.
-    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
         from .compare_view import CompareView
 

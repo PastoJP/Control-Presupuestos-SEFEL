@@ -1,5 +1,7 @@
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
+from .presentacion import moneda_cl, coincide_busqueda, error_consulta, restaurar_seleccion
+from .cliente_api import ErrorAPI
 
 from .styles import (
     COLOR_PRINCIPAL,
@@ -17,14 +19,11 @@ from .styles import (
 from .obra_form import ObraForm
 
 from .cliente_api import (
-    obtener_obras,
-    obtener_total_presupuesto_obra,
-    obtener_total_gastos_obra
+    obtener_resumen_costos
 )
 
 
 # Vista o componente MainView del sistema.
-# Agrupa el estado y las operaciones de MainView dentro del módulo main_view.
 class MainView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -39,7 +38,6 @@ class MainView:
         iniciar(self, lambda: self.filtrar_obras())
 
     # Limpiamos ventana.
-    # Encapsula la operación de limpiar ventana dentro de main_view para separar esta responsabilidad del resto del flujo.
     def limpiar_ventana(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
@@ -89,7 +87,6 @@ class MainView:
         )
 
     # Creamos cuerpo.
-    # Construye o inicializa cuerpo; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_cuerpo(self):
         cuerpo = tk.Frame(
             self.ventana,
@@ -105,7 +102,6 @@ class MainView:
         self.crear_contenido_principal(cuerpo)
 
     # Creamos menu lateral.
-    # Construye o inicializa menu lateral; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu_lateral(self, cuerpo):
 
         # Creamos el contenedor (menu).
@@ -248,7 +244,6 @@ class MainView:
         )
 
     # Creamos contenido principal.
-    # Construye o inicializa contenido principal; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido_principal(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -302,10 +297,20 @@ class MainView:
             pady=(0, 20)
         )
 
+        # Indicadores reales del servidor, no datos de ejemplo.
+        tarjetas = tk.Frame(contenido,bg=COLOR_FONDO)
+        tarjetas.pack(fill="x",pady=(0,12))
+        self.tarjetas_inicio = []
+        for titulo in ("Obras registradas","Cotizaciones pendientes","Total presupuestado"):
+            marco=tk.Frame(tarjetas,bg=COLOR_BLANCO,padx=12,pady=10)
+            marco.pack(side="left",fill="both",expand=True,padx=(0,6))
+            tk.Label(marco,text=titulo,bg=COLOR_BLANCO,fg=COLOR_TEXTO_SECUNDARIO).pack(anchor="w")
+            valor=tk.Label(marco,text="—",bg=COLOR_BLANCO,fg=COLOR_PRINCIPAL,font=("Arial",16,"bold"))
+            valor.pack(anchor="w")
+            self.tarjetas_inicio.append(valor)
         self.crear_panel_obras(contenido)
 
     # Creamos panel obras.
-    # Construye o inicializa panel obras; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_panel_obras(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -351,6 +356,8 @@ class MainView:
             font=FUENTE_ENTRADA
         )
 
+        from .interfaz_profesional import FILTROS
+        self.entrada_busqueda.insert(0,FILTROS.get("obras",""))
         self.entrada_busqueda.pack(
             side="left",
             fill="x",
@@ -456,7 +463,7 @@ class MainView:
         )
 
         # Creamos la etiqueta (mensaje).
-        mensaje = tk.Label(
+        self.mensaje_obras = tk.Label(
             panel,
             text="Seleccione una obra y haga doble clic para consultar sus costos.",
             bg=COLOR_BLANCO,
@@ -464,67 +471,67 @@ class MainView:
             font=("Arial", 9)
         )
 
-        mensaje.pack(
+        self.mensaje_obras.pack(
             anchor="w",
             pady=(10, 0)
         )
 
-        self.cargar_obras()
+        self.tabla.bind("<Return>", self.ver_costos)
+        self.filtrar_obras()
 
     # Abrimos nueva obra.
-    # Encapsula la operación de abrir nueva obra dentro de main_view para separar esta responsabilidad del resto del flujo.
     def abrir_nueva_obra(self):
+        if self.rol != "administrador":
+            return
         # Abre el asistente modal y actualiza el listado al guardar.
         from .asistente_view import Asistente
-        Asistente(self.ventana, self.cargar_obras)
+        Asistente(self.ventana, self.actualizar_tras_crear)
+
+    def actualizar_tras_crear(self):
+        # Quita la búsqueda anterior para que la obra recién creada sea visible.
+        self.entrada_busqueda.delete(0, tk.END)
+        return self.filtrar_obras()
 
     def cargar_obras(self, filtro=""):
-
+        # Una sola consulta coherente reemplaza una petición por cada monto.
+        try:
+            obras = obtener_resumen_costos()
+        except ErrorAPI as error:
+            return error_consulta(self, "Obras", error)
+        seleccion = self.tabla.selection()
         for registro in self.tabla.get_children():
             self.tabla.delete(registro)
-
-        # Obtenemos obras.
-        obras = obtener_obras()
-
-        filtro = filtro.lower().strip()
-
-        for obra in obras:
-
-            obra_id = obra[0]
-            nombre = obra[1]
-
-            # Comprobamos la condición requerida antes de continuar.
-            if filtro == "" or filtro in nombre.lower():
-
-                # Obtenemos total presupuesto obra.
-                presupuesto = obtener_total_presupuesto_obra(
-                    obra_id
-                )
-
-                # Obtenemos total gastos obra.
-                gastos = obtener_total_gastos_obra(
-                    obra_id
-                )
-
-                self.tabla.insert(
-                    "",
-                    "end",
-                    values=(
-                        nombre,
-                        f"$ {presupuesto:,.0f}",
-                        f"$ {gastos:,.0f}",
-                        f"OBR-{obra_id:06d}"
-                    )
-                )
+        for obra_id, nombre, presupuesto, gastos in obras:
+            codigo = f"OBR-{obra_id:06d}"
+            if coincide_busqueda(filtro, nombre, codigo):
+                self.tabla.insert("", "end", iid=str(obra_id), values=(
+                    nombre, moneda_cl(presupuesto), moneda_cl(gastos), codigo))
+        restaurar_seleccion(self.tabla, seleccion)
+        self.mensaje_obras.config(text=(
+            "Seleccione una obra y haga doble clic o presione Enter para consultar sus costos."
+            if self.tabla.get_children() else
+            "No hay obras que coincidan con la búsqueda." if filtro else
+            "Todavía no hay obras registradas."
+        ))
+        if isinstance(getattr(self,"tarjetas_inicio",None),list):
+            from . import cliente_api as api
+            try:
+                panel=api.obtener_panel_inicio()
+                for etiqueta,valor in zip(self.tarjetas_inicio,(panel["obras"],panel["cotizaciones_pendientes"],moneda_cl(panel["monto_presupuestado"]))):
+                    etiqueta.config(text=str(valor))
+            except api.ErrorAPI:
+                for etiqueta in self.tarjetas_inicio: etiqueta.config(text="—")
+        return True
 
     # Filtramos obras.
-    # Encapsula la operación de filtrar obras dentro de main_view para separar esta responsabilidad del resto del flujo.
     def filtrar_obras(self, event=None):
 
         # Recuperamos el valor ingresado en texto busqueda.
         texto_busqueda = self.entrada_busqueda.get()
+        from .interfaz_profesional import FILTROS
+        FILTROS["obras"]=texto_busqueda
 
-        self.cargar_obras(texto_busqueda)
+        return self.cargar_obras(texto_busqueda)
 
     def ver_costos(self, event=None):
 
@@ -532,6 +539,8 @@ class MainView:
 
         # Comprobamos la condición requerida antes de continuar.
         if not seleccion:
+            if event is None:
+                messagebox.showwarning("Obras", "Seleccione una obra para consultar sus costos.")
             return
 
         item = self.tabla.item(
@@ -544,7 +553,7 @@ class MainView:
         if not valores:
             return
 
-        nombre_obra = valores[0]
+        obra_id = int(seleccion[0])
 
         from .compare_view import CompareView
 
@@ -552,11 +561,10 @@ class MainView:
             self.ventana,
             self.usuario,
             rol=self.rol,
-            obra_seleccionada=nombre_obra
+            obra_seleccionada=obra_id
         )
 
 
-    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Abre la pantalla del maestro de recursos.
@@ -604,7 +612,6 @@ class MainView:
         )
 
     # Abrimos la vista de presupuestos.
-    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -615,7 +622,6 @@ class MainView:
         )
 
     # Abrimos la vista de gastos.
-    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -626,7 +632,6 @@ class MainView:
         )
 
     # Abrimos la vista de comparacion.
-    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
         from .compare_view import CompareView
 
@@ -702,7 +707,6 @@ class MainView:
         )
 
 
-    # Abre el módulo de cotizaciones conservando la ventana y el contexto de usuario.
     def ir_cotizaciones(self):
         from .cotizaciones_view import CotizacionesView
         CotizacionesView(self.ventana, self.usuario, self.rol)

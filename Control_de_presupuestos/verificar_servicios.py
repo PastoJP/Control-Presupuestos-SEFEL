@@ -9,6 +9,8 @@ import os
 import time
 import sys
 import urllib.request
+import json
+from sefel.configuracion import TLS, url_servicio, contexto_tls
 
 # Dirección del servidor configurada por los archivos BAT.
 HOST = os.environ.get("SEFEL_HOST", "127.0.0.1")
@@ -21,25 +23,26 @@ SERVICIOS = {
 }
 
 
-# Encapsula la operación de verificar servicio dentro de verificar_servicios para separar esta responsabilidad del resto del flujo.
 def verificar_servicio(puerto):
     """
     Comprueba si el servicio responde correctamente
     mediante una solicitud HTTP.
     """
 
-    url = f"http://{HOST}:{puerto}/api/estado/"
+    url = url_servicio(puerto,"estado")
 
     # Controlamos las excepciones que puedan producirse durante la operación.
     try:
-        with urllib.request.urlopen(url, timeout=2) as respuesta:
-            return respuesta.status == 200
+        with urllib.request.urlopen(url, timeout=2, **({"context":contexto_tls()} if TLS else {})) as respuesta:
+            datos = json.load(respuesta)
+            esperado = {8000: "auth", 8001: "catalogo", 8002: "gestion"}[puerto]
+            return (respuesta.status == 200 and isinstance(datos, dict)
+                    and datos.get("estado") == "activo" and datos.get("servicio") == esperado)
 
     except (OSError, ValueError):
         return False
 
 
-# Encapsula la operación de esperar servicios dentro de verificar_servicios para separar esta responsabilidad del resto del flujo.
 def esperar_servicios():
     """
     Espera hasta 30 segundos aproximadamente para

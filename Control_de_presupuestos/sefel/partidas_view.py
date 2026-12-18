@@ -1,6 +1,7 @@
 
 import tkinter as tk
 from tkinter import ttk, messagebox
+from .presentacion import error_consulta, restaurar_seleccion
 import sqlite3
 
 # Importamos los colores y fuentes corporativas.
@@ -37,7 +38,6 @@ from .cliente_api import (
 
 
 # Vista o componente PartidasView del sistema.
-# Agrupa el estado y las operaciones de PartidasView dentro del módulo partidas_view.
 class PartidasView:
 
     # ==================================================
@@ -65,7 +65,6 @@ class PartidasView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_partidas())
 
-    # Encapsula la operación de limpiar dentro de partidas_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
 
         # Elimina los elementos gráficos de la pantalla
@@ -333,6 +332,8 @@ class PartidasView:
             font=FUENTE_ENTRADA
         )
 
+        from .interfaz_profesional import FILTROS
+        self.entrada_busqueda.insert(0,FILTROS.get("partidas",""))
         self.entrada_busqueda.pack(
             fill="x",
             ipady=5,
@@ -346,6 +347,11 @@ class PartidasView:
             "<KeyRelease>",
             self.filtrar_partidas
         )
+
+        self.filtro_estado=ttk.Combobox(panel,values=("Todos los estados","Activo","Inactivo"),state="readonly")
+        self.filtro_estado.set(FILTROS.get("partidas_estado","Todos los estados"))
+        self.filtro_estado.pack(anchor="w",pady=(0,5))
+        self.filtro_estado.bind("<<ComboboxSelected>>", self.filtrar_partidas)
 
     # Filtramos partidas.
     def filtrar_partidas(self, event=None):
@@ -504,13 +510,14 @@ class PartidasView:
         )
 
     # Cargamos partidas.
-    # Carga partidas y actualiza los datos utilizados por esta pantalla.
     def cargar_partidas(self):
 
         # Obtiene el texto ingresado en el buscador.
         # strip elimina espacios innecesarios.
 
         texto = self.entrada_busqueda.get().strip()
+        from .interfaz_profesional import FILTROS
+        FILTROS["partidas"]=texto
 
         # Controlamos las excepciones que puedan producirse durante la operación.
         try:
@@ -523,23 +530,17 @@ class PartidasView:
             else:
                 datos = obtener_partidas()
 
-        except sqlite3.Error:
+        except sqlite3.Error as error:
+            return error_consulta(self, "Partidas", error)
 
-            # Informamos al usuario del resultado de la operación.
-            messagebox.showerror(
-                "Partidas",
-                "No fue posible consultar las partidas."
-            )
-
-            return
-
-        # Limpia las filas visibles después de realizar
-        # correctamente la consulta a SQLite.
-        # Esto no elimina registros de la base de datos.
-
+        if getattr(self,"filtro_estado",None) is not None:
+            estado_filtro=self.filtro_estado.get()
+            FILTROS["partidas_estado"]=estado_filtro
+            if estado_filtro in ("Activo","Inactivo"):
+                datos=[r for r in datos if bool(r[-1])==(estado_filtro=="Activo")]
+        seleccion = self.tabla.selection()
         for registro in self.tabla.get_children():
             self.tabla.delete(registro)
-
         self.partidas.clear()
 
         for partida in datos:
@@ -574,8 +575,11 @@ class PartidasView:
             )
 
         self.etiqueta_total.config(
-            text=f"Partidas mostradas: {len(datos)}"
+            text=f"Partidas mostradas: {len(datos)}" + (" — sin coincidencias" if not datos else "")
         )
+
+        restaurar_seleccion(self.tabla, seleccion)
+        return True
 
     # ==================================================
     # VALIDACIÓN DE PERMISOS Y SELECCIÓN
@@ -600,7 +604,6 @@ class PartidasView:
         return True
 
     # Obtenemos seleccion.
-    # Recupera seleccion para que el módulo que llama pueda utilizar el resultado.
     def obtener_seleccion(self):
 
         # Comprueba que el usuario haya seleccionado
@@ -683,9 +686,9 @@ class PartidasView:
 
         nombres = [
             ("codigo", "Código"),
-            ("nombre", "Nombre"),
+            ("nombre", "Nombre *"),
             ("descripcion", "Descripción (opcional)"),
-            ("unidad", "Unidad de medida")
+            ("unidad", "Unidad de medida *")
         ]
 
         for clave, titulo in nombres:
@@ -741,10 +744,28 @@ class PartidasView:
 
         campos["codigo"].configure(state="readonly")
 
+        from .validaciones import texto, ErrorValidacion
+        from .presentacion import numero_entrada
+        from .interfaz_profesional import validar_en_campo, validar_formulario
+        reglas={
+            'nombre':lambda v:texto(v,"Nombre"),
+            'descripcion':lambda v:texto(v,"Descripción",1000,True,True),
+            'unidad':lambda v:texto(v,"Unidad",50)
+        }
+        for nombre_campo,regla in reglas.items():
+            validar_en_campo(campos[nombre_campo],regla)
+        campos["nombre"].focus_set()
+
         def guardar():
 
             # Comprobamos la condición requerida antes de continuar.
             if not self.verificar_permiso():
+                return
+
+            try:
+                validar_formulario(campos,reglas)
+            except ErrorValidacion as error:
+                messagebox.showwarning("Revise los datos",str(error),parent=formulario)
                 return
 
             # upper convierte el código a mayúsculas
@@ -756,21 +777,14 @@ class PartidasView:
             descripcion = campos["descripcion"].get().strip()
             unidad = campos["unidad"].get().strip()
 
-            # Comprueba los campos obligatorios.
-            # La descripción no se incluye porque
-            # puede quedar vacía de manera intencional.
-
-            if not all((codigo, nombre, unidad)):
-
-                # Informamos al usuario del resultado de la operación.
-                messagebox.showerror(
-                    "Datos incompletos",
-                    "Debe completar el código, nombre "
-                    "y unidad de medida.",
-                    parent=formulario
-                )
-
-                return
+            # El código es automático; identificar el campo vacío y llevar
+            # el foco directamente a él evita mensajes poco útiles.
+            for clave, valor, etiqueta in (("nombre", nombre, "nombre"), ("unidad", unidad, "unidad de medida")):
+                if not valor:
+                    messagebox.showwarning("Datos incompletos",
+                                           f"Complete el campo {etiqueta}.", parent=formulario)
+                    campos[clave].focus_set()
+                    return
 
             # Controlamos las excepciones que puedan producirse durante la operación.
             try:
@@ -798,14 +812,14 @@ class PartidasView:
                         unidad
                     )
 
-            except sqlite3.Error:
+            except sqlite3.Error as error:
 
                 # Controla errores relacionados con SQLite
                 # evitando que la aplicación se cierre.
 
                 messagebox.showerror(
                     "Error de base de datos",
-                    "No fue posible guardar la partida.",
+                    f"No fue posible guardar la partida: {error}",
                     parent=formulario
                 )
 
@@ -934,12 +948,12 @@ class PartidasView:
             else:
                 resultado = desactivar_partida(partida_id)
 
-        except sqlite3.Error:
+        except sqlite3.Error as error:
 
             # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Partidas",
-                "No fue posible modificar el estado."
+                f"No fue posible modificar el estado: {error}"
             )
 
             return
@@ -981,7 +995,6 @@ class PartidasView:
         )
 
     # Abrimos la vista de recursos.
-    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
 
         from .resources_view import ResourcesView
@@ -993,7 +1006,6 @@ class PartidasView:
         )
 
     # Abrimos la vista de presupuestos.
-    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
 
         from .budget_view import BudgetView
@@ -1005,7 +1017,6 @@ class PartidasView:
         )
 
     # Abrimos la vista de gastos.
-    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
 
         from .expenses_view import ExpensesView
@@ -1017,7 +1028,6 @@ class PartidasView:
         )
 
     # Abrimos la vista de comparacion.
-    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
 
         from .compare_view import CompareView
@@ -1029,7 +1039,6 @@ class PartidasView:
         )
 
     # Cerramos sesion.
-    # Encapsula la operación de cerrar sesion dentro de partidas_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         # Elimina la interfaz actual y devuelve al usuario

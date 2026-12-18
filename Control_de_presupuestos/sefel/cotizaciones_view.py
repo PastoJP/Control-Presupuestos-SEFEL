@@ -4,13 +4,12 @@ from .pdf_cotizacion import generar_pdf_cotizacion
 
 from . import cliente_api as api
 from .styles import *
+from .presentacion import error_consulta, restaurar_seleccion
 
 
 # Vista o componente CotizacionesView del sistema.
-# Agrupa el estado y las operaciones de CotizacionesView dentro del módulo cotizaciones_view.
 class CotizacionesView:
 
-    # Inicializa el estado de la instancia con los argumentos recibidos antes de utilizar sus métodos.
     def __init__(self, ventana, usuario, rol):
         """
         Recibe la ventana principal, el usuario autenticado
@@ -128,6 +127,19 @@ class CotizacionesView:
         )
 
         # Creamos la tabla (tabla).
+        from .interfaz_profesional import FILTROS
+        filtros=tk.Frame(contenido,bg=COLOR_FONDO)
+        filtros.pack(fill="x",pady=4)
+        tk.Label(filtros,text="Buscar código, cliente, proyecto o fecha:",bg=COLOR_FONDO).pack(side="left")
+        self.filtro_texto=ttk.Entry(filtros,width=25)
+        self.filtro_texto.insert(0,FILTROS.get("cotizaciones",""))
+        self.filtro_texto.pack(side="left",padx=5)
+        self.filtro_estado=ttk.Combobox(filtros,values=("Todos","En elaboración","Emitido","Aprobado","No aplica"),state="readonly",width=16)
+        self.filtro_estado.set(FILTROS.get("cotizaciones_estado","Todos"))
+        self.filtro_estado.pack(side="left",padx=5)
+        self.filtro_texto.bind("<Return>",lambda e:self.cargar_cotizaciones())
+        self.filtro_estado.bind("<<ComboboxSelected>>",lambda e:self.cargar_cotizaciones())
+        ttk.Button(filtros,text="Filtrar",command=self.cargar_cotizaciones).pack(side="left")
         self.tabla = ttk.Treeview(
             contenido,
             columns=columnas,
@@ -309,6 +321,14 @@ class CotizacionesView:
         try:
             filas = api.obtener_cotizaciones()
 
+            if getattr(self,"filtro_texto",None) is not None:
+                from .interfaz_profesional import FILTROS
+                from .presentacion import coincide_busqueda
+                filtro=self.filtro_texto.get().strip()
+                estado=self.filtro_estado.get()
+                FILTROS["cotizaciones"]=filtro; FILTROS["cotizaciones_estado"]=estado
+                filas=[f for f in filas if (estado=="Todos" or f[8]==estado) and
+                       coincide_busqueda(filtro,f"COT-{f[0]:06d}",f[1],f[2],f[3])]
             seleccion_anterior = self.cotizacion_id
 
             self.tabla.delete(*self.tabla.get_children())
@@ -342,7 +362,7 @@ class CotizacionesView:
                 self.tabla.selection_set(
                     str(seleccion_anterior)
                 )
-                self.seleccionar_cotizacion()
+                return self.seleccionar_cotizacion()
 
             else:
                 self.cotizacion_id = None
@@ -356,11 +376,13 @@ class CotizacionesView:
                     text="Seleccione una cotización."
                 )
 
+                self.detalles = {}
+                self.detalle_cotizacion_id = None
+                return True
         except (api.ErrorAPI, ValueError) as error:
-            messagebox.showerror("Cotizaciones", str(error))
+            return error_consulta(self, "Cotizaciones", error)
 
     # Seleccionamos cotizacion.
-    # Encapsula la operación de seleccionar cotizacion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def seleccionar_cotizacion(self, evento=None):
 
         seleccion = self.tabla.selection()
@@ -371,11 +393,14 @@ class CotizacionesView:
 
         identificador = seleccion[0]
 
+        # Evita un segundo evento originado por la restauración automática.
+        if evento is not None and self.cotizacion_id == int(identificador):
+            return True
         self.cotizacion_id = int(identificador)
 
         self.estado = self.cotizaciones[identificador][8]
 
-        self.cargar_detalle()
+        return self.cargar_detalle()
 
     # ======================================================
     # CONSULTA DE PARTIDAS Y TOTALES
@@ -390,15 +415,18 @@ class CotizacionesView:
         # Controlamos las excepciones que puedan producirse durante la operación.
         try:
 
-            # Obtenemos detalle cotizacion.
-            filas = api.obtener_detalle_cotizacion(
-                self.cotizacion_id
-            )
-
-            # Obtenemos totales cotizacion.
-            totales = api.obtener_totales_cotizacion(
-                self.cotizacion_id
-            )
+            # Un solo resultado coherente evita subtotales desactualizados.
+            datos = api.obtener_cotizacion_completa(self.cotizacion_id)
+            filas, totales = datos["detalles"], datos["totales"]
+            seleccion = (self.tabla_detalle.selection()
+                         if getattr(self, "detalle_cotizacion_id", None) == self.cotizacion_id else ())
+            self.detalle_cotizacion_id = self.cotizacion_id
+            self.estado = datos["cotizacion"][8]
+            cotizacion = datos["cotizacion"]
+            self.cotizaciones[str(self.cotizacion_id)] = cotizacion
+            self.tabla.item(str(self.cotizacion_id), values=(
+                f"COT-{cotizacion[0]:06d}", cotizacion[1], cotizacion[2],
+                cotizacion[3], cotizacion[8]))
 
             self.tabla_detalle.delete(
                 *self.tabla_detalle.get_children()
@@ -444,9 +472,16 @@ class CotizacionesView:
             )
 
             self.resumen.config(text=texto)
+            restaurar_seleccion(self.tabla_detalle, seleccion)
+            return True
 
         except (api.ErrorAPI, ValueError) as error:
-            messagebox.showerror("Detalle", str(error))
+            # Nunca deja partidas de una cotización asociadas a otra.
+            self.tabla_detalle.delete(*self.tabla_detalle.get_children())
+            self.detalles = {}
+            self.detalle_cotizacion_id = None
+            self.resumen.config(text="Detalle no disponible. Reintente la consulta.")
+            return error_consulta(self, "Detalle", error)
 
     # ======================================================
     # FORMULARIO DE COTIZACIONES
@@ -692,37 +727,41 @@ class CotizacionesView:
         # GUARDAR INFORMACIÓN
         # ==================================================
 
+        from .validaciones import texto, contacto, ErrorValidacion
+        from .presentacion import numero_entrada
+        from .interfaz_profesional import validar_en_campo, validar_formulario
+        def dias(v):
+            n=numero_entrada(v,"Vigencia",positivo=True,maximo=3650)
+            if n<1 or not n.is_integer():
+                raise ErrorValidacion("Vigencia: ingrese días enteros entre 1 y 3650.")
+            return int(n)
+        entradas["consideraciones"]=consideraciones
+        reglas={
+            "cliente":lambda v:texto(v,"Cliente"),
+            "proyecto":lambda v:texto(v,"Proyecto"),
+            "vigencia":dias,
+            "gg":lambda v:numero_entrada(v,"Gastos generales",maximo=1000),
+            "utilidad":lambda v:numero_entrada(v,"Utilidad",maximo=1000),
+            "rut":lambda v:contacto("rut_cliente",v),
+            "direccion":lambda v:texto(v,"Dirección",250,True),
+            "telefono":lambda v:contacto("telefono_cliente",v),
+            "correo":lambda v:contacto("correo_cliente",v),
+            "consideraciones":lambda v:texto(v,"Consideraciones",2000,True,True)
+        }
+        for clave,regla in reglas.items():
+            validar_en_campo(entradas[clave],regla)
+        entradas["cliente"].focus_set()
+
         def guardar():
 
             # Mantenemos el mismo orden de argumentos
             # utilizado por las funciones del servidor.
 
-            datos = [
-                entradas["cliente"].get().strip(),
-                entradas["proyecto"].get().strip(),
-                entradas["vigencia"].get().strip(),
-                entradas["gg"].get().strip(),
-                entradas["utilidad"].get().strip(),
-                entradas["rut"].get().strip(),
-                entradas["direccion"].get().strip(),
-                entradas["telefono"].get().strip(),
-                entradas["correo"].get().strip(),
-                consideraciones.get(
-                    "1.0", "end-1c"
-                ).strip()
-            ]
-
-            # Validación de campos obligatorios.
-
-            if not datos[0] or not datos[1]:
-
-                # Informamos al usuario del resultado de la operación.
-                messagebox.showwarning(
-                    "Cotizaciones",
-                    "Debe ingresar el cliente y el proyecto.",
-                    parent=formulario
-                )
-
+            try:
+                valores=validar_formulario(entradas,reglas)
+                datos=list(valores.values())
+            except ErrorValidacion as error:
+                messagebox.showwarning("Revise los datos",str(error),parent=formulario)
                 return
 
             # Controlamos las excepciones que puedan producirse durante la operación.
@@ -795,12 +834,10 @@ class CotizacionesView:
             pady=7
         ).pack(side="right", padx=8)
 
-    # Encapsula la operación de nueva cotizacion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def nueva_cotizacion(self):
         self.formulario_cotizacion()
 
     # Editamos cotizacion.
-    # Encapsula la operación de editar cotizacion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def editar_cotizacion(self):
         self.formulario_cotizacion(editar=True)
 
@@ -1409,36 +1446,10 @@ class CotizacionesView:
 
             identificador = self.cotizacion_id
 
-            # Consultamos los datos actualizados del servidor.
-            cotizaciones = api.obtener_cotizaciones()
-
-            cotizacion = next(
-                (
-                    fila for fila in cotizaciones
-                    if fila[0] == identificador
-                ),
-                None
-            )
-
-            # Comprobamos la condición requerida antes de continuar.
-            if cotizacion is None:
-
-                # Informamos al usuario del resultado de la operación.
-                messagebox.showerror(
-                    "Exportar PDF",
-                    "No se encontró la cotización."
-                )
-
-                return
-
-            # Obtenemos detalle cotizacion.
-            detalles = api.obtener_detalle_cotizacion(
-                identificador
-            )
-
-            # Obtenemos totales cotizacion.
-            totales = api.obtener_totales_cotizacion(
-                identificador
+            # PDF y vista comparten el mismo conjunto de datos coherentes.
+            datos = api.obtener_cotizacion_completa(identificador)
+            cotizacion, detalles, totales = (
+                datos["cotizacion"], datos["detalles"], datos["totales"]
             )
 
             # Comprobamos la condición requerida antes de continuar.
@@ -1506,7 +1517,6 @@ class CotizacionesView:
         )
 
     # Cerramos sesion.
-    # Encapsula la operación de cerrar sesion dentro de cotizaciones_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         from .login import LoginView

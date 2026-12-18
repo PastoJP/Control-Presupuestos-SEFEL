@@ -1,27 +1,66 @@
+"""Punto de entrada de la aplicación de escritorio SEFEL."""
+import logging
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+import traceback
 import tkinter as tk
 from tkinter import messagebox
-from sefel.login import LoginView
-from sefel.cliente_api import ErrorAPI
 
-# Iniciamos el punto de entrada de la aplicación.
-# Encapsula la operación de main dentro de app para separar esta responsabilidad del resto del flujo.
+from sefel.login import LoginView
+from sefel import cliente_api as api
+
+
+def configurar_registro():
+    logger = logging.getLogger("sefel.cliente")
+    logger.setLevel(logging.ERROR)
+    if not logger.handlers:
+        try:
+            carpeta = Path.home() / "SEFEL" / "Registros"
+            carpeta.mkdir(parents=True, exist_ok=True)
+            manejador = RotatingFileHandler(carpeta / "aplicacion.log",
+                                            maxBytes=512_000, backupCount=3, encoding="utf-8")
+            manejador.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+            logger.addHandler(manejador)
+        except OSError:
+            logger.addHandler(logging.NullHandler())
+    return logger
+
+
 def main():
-    ventana=tk.Tk()
-    # Gestionamos las excepciones producidas por los eventos de la interfaz.
+    logger = configurar_registro()
+    ventana = tk.Tk()
+    ventana.minsize(850, 560)
+    from sefel.interfaz_profesional import preparar_widget, confirmar_salida
+    ventana.bind_all("<Map>", preparar_widget, add="+")
+    ventana.bind_all("<KeyPress>", lambda e: api.registrar_actividad(), add="+")
+    ventana.bind_all("<ButtonPress>", lambda e: api.registrar_actividad(), add="+")
+
     def error(tipo, valor, traza):
-        if isinstance(valor,ErrorAPI): messagebox.showerror("Comunicación SEFEL",str(valor))
-        else: ventana._report_exception_original(tipo,valor,traza)
-    ventana._report_exception_original=ventana.report_callback_exception
-    ventana.report_callback_exception=error
-    # Revoca la sesión al cerrar la ventana principal.
-    from sefel import cliente_api as api
+        if isinstance(valor, api.ErrorAPI):
+            messagebox.showerror("Comunicación SEFEL", str(valor), parent=ventana)
+        else:
+            # Registrar archivo y línea, no credenciales, argumentos ni datos del formulario.
+            ubicaciones = " > ".join(f"{Path(f.filename).name}:{f.lineno} ({f.name})"
+                                     for f in traceback.extract_tb(traza))
+            logger.error("%s en %s", tipo.__name__, ubicaciones)
+            messagebox.showerror("SEFEL", "Ocurrió un error inesperado. Si persiste, contacte al administrador.", parent=ventana)
+
+    ventana.report_callback_exception = error
+
     def cerrar():
-        try: api.logout()
-        except ErrorAPI: pass
-        ventana.destroy()
+        if not confirmar_salida(ventana):
+            return
+        try:
+            api.logout()
+        except api.ErrorAPI:
+            pass
+        finally:
+            ventana.destroy()
+
     ventana.protocol("WM_DELETE_WINDOW", cerrar)
     LoginView(ventana)
     ventana.mainloop()
 
-# Ejecutamos el programa únicamente cuando se inicia este archivo directamente.
-if __name__ == "__main__": main()
+
+if __name__ == "__main__":
+    main()

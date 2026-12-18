@@ -20,15 +20,18 @@ from .styles import (
 )
 
 
-# Pantalla de autenticación; el servidor decide si las credenciales y la sesión son válidas.
 class LoginView:
 
-    # Configura la ventana principal y crea los controles de acceso.
     def __init__(self, ventana):
         self.ventana = ventana
 
-        self.intentos_fallidos = 0
         self.bloqueado = False
+        self._procesando = False
+        self.ventana.config(menu="")
+        self.ventana._vista_sefel = None
+        from .interfaz_profesional import FILTROS
+        FILTROS.clear()
+        self._temporizador = None
 
         self.ventana.title(
             "SEFEL - Control de presupuestos y gastos"
@@ -39,12 +42,10 @@ class LoginView:
 
         self.crear_interfaz()
 
-    # Organiza encabezado y contenido del formulario.
     def crear_interfaz(self):
         self.crear_barra_superior()
         self.crear_contenido()
 
-    # Construye la franja corporativa con el título del sistema.
     def crear_barra_superior(self):
 
         barra_superior = tk.Frame(
@@ -71,7 +72,7 @@ class LoginView:
 
         texto_app = tk.Label(
             barra_superior,
-            text="Aplicación de escritorio",
+            text="Aplicación de escritorio · v3.1.2",
             bg=COLOR_PRINCIPAL,
             fg=COLOR_BLANCO,
             font=("Arial", 9)
@@ -82,7 +83,6 @@ class LoginView:
             padx=25
         )
 
-    # Crea el contenedor, textos de orientación y formulario de acceso.
     def crear_contenido(self):
 
         contenido = tk.Frame(
@@ -143,7 +143,6 @@ class LoginView:
 
         mensaje_inferior.pack()
 
-    # Construye las entradas de usuario y contraseña, oculta visualmente la clave y enlaza el botón y Enter.
     def crear_formulario(self, contenido):
 
         tarjeta = tk.Frame(
@@ -222,6 +221,11 @@ class LoginView:
             pady=(5, 10)
         )
 
+        self.mostrar_clave=tk.BooleanVar(value=False)
+        tk.Checkbutton(tarjeta,text="Mostrar contraseña",variable=self.mostrar_clave,
+                       command=lambda:self.entrada_contrasena.config(show="" if self.mostrar_clave.get() else "*"),
+                       bg=COLOR_BLANCO,activebackground=COLOR_BLANCO).pack(anchor="w",pady=(0,6))
+
         self.label_mensaje = tk.Label(
             tarjeta,
             text="",
@@ -234,7 +238,7 @@ class LoginView:
             pady=(0, 10)
         )
 
-        boton_ingresar = tk.Button(
+        self.boton_ingresar = tk.Button(
             tarjeta,
             text="Ingresar al sistema",
             command=self.iniciar_sesion,
@@ -247,40 +251,90 @@ class LoginView:
             cursor="hand2"
         )
 
-        boton_ingresar.pack(ipady=6)
+        self.boton_ingresar.pack(ipady=6)
+        self.entrada_usuario.bind("<Return>", lambda event: self.entrada_contrasena.focus_set())
+        self.entrada_usuario.focus_set()
+        self.label_mensaje.bind("<Destroy>", self.cancelar_temporizador, add="+")
 
         self.entrada_contrasena.bind(
             "<Return>",
             lambda event: self.iniciar_sesion()
         )
 
-    # Envía credenciales a la API; si falla muestra el mensaje y limpia ambos campos, si tiene éxito abre la vista principal con el rol recibido.
+    def cancelar_temporizador(self, event=None):
+        if self._temporizador is not None:
+            try:
+                self.ventana.after_cancel(self._temporizador)
+            except tk.TclError:
+                pass
+            self._temporizador = None
+
+    def iniciar_cuenta_regresiva(self, segundos, intentos=None, max_intentos=None):
+        """Un único temporizador local; el servidor decide el bloqueo real."""
+        import time
+        import math
+        self.cancelar_temporizador()
+        fin = time.monotonic() + segundos
+        self.bloqueado = True
+        self.boton_ingresar.config(state="disabled")
+        progreso = ""
+        if type(intentos) is int and type(max_intentos) is int and 0 < intentos <= max_intentos:
+            progreso = f"Intento {intentos} de {max_intentos}.\n"
+
+        def cuenta():
+            self._temporizador = None
+            if not self.label_mensaje.winfo_exists():
+                return
+            restante = max(0, math.ceil(fin - time.monotonic()))
+            if restante:
+                self.label_mensaje.config(text=f"{progreso}Acceso bloqueado: {restante} segundos")
+                self._temporizador = self.ventana.after(250, cuenta)
+            else:
+                self.bloqueado = False
+                self.boton_ingresar.config(state="normal")
+                self.label_mensaje.config(text="Puede volver a intentar.")
+
+        cuenta()
+
     def iniciar_sesion(self):
-        # Leer el usuario sin espacios exteriores y conservar la contraseña tal como se escribió.
-        usuario=self.entrada_usuario.get().strip()
-        clave=self.entrada_contrasena.get()
+        if self.bloqueado or getattr(self, "_procesando", False):
+            return
+        usuario = self.entrada_usuario.get().strip()
+        clave = self.entrada_contrasena.get()
+        self._procesando = True
+        self.boton_ingresar.config(state="disabled")
+        self.label_mensaje.config(text="Verificando credenciales…",wraplength=370)
+        if isinstance(self.ventana,tk.Misc):
+            self.ventana.update_idletasks()
         try:
-            # Delegar la autenticación al servidor; la interfaz no verifica hashes localmente.
-            rol=api.login(usuario,clave)
+            rol = api.login(usuario, clave)
         except api.ErrorAPI as error:
-            self.label_mensaje.config(text=str(error))
-            import re, time
-            # Extraer el plazo del mensaje del servidor para mostrar una cuenta regresiva.
-            segundos = re.search(r"(\d+) segundos", str(error))
-            if segundos and "bloqueado" in str(error):
-                # Usar un reloj monotónico para que los cambios de hora del equipo no alteren el contador.
-                fin = time.monotonic() + int(segundos.group(1))
-                # Actualiza el contador visual usando tiempo monotónico y after, sin bloquear el bucle gráfico. No decide el bloqueo del servidor.
-                def cuenta():
-                    import math
-                    if not self.label_mensaje.winfo_exists(): return
-                    restante = max(0, math.ceil(fin-time.monotonic()))
-                    self.label_mensaje.config(text=f"Acceso bloqueado: {restante} segundos" if restante else "Puede volver a intentar.")
-                    if restante: self.ventana.after(250, cuenta)
-                cuenta()
+            self.label_mensaje.config(text=("Actualice el servidor a SEFEL 3.1.2." if error.estado == 428 else str(error)), wraplength=370)
             # Limpiar ambas credenciales tras un acceso rechazado.
             self.entrada_usuario.delete(0, tk.END)
             self.entrada_contrasena.delete(0, tk.END)
+            if hasattr(self,"mostrar_clave"):
+                self.mostrar_clave.set(False)
+                self.entrada_contrasena.config(show="*")
             self.entrada_usuario.focus_set()
+            if error.estado == 429:
+                # El servidor informa el tiempo restante y el contador real.
+                segundos = error.detalles.get("segundos_bloqueo")
+                if type(segundos) is not int or segundos <= 0:
+                    # Compatibilidad con un servidor anterior.
+                    import re
+                    coincidencia = re.search(r"(\d+) segundos", str(error))
+                    segundos = int(coincidencia.group(1)) if coincidencia else 0
+                if segundos > 0:
+                    self.iniciar_cuenta_regresiva(
+                        segundos, error.detalles.get("intentos"),
+                        error.detalles.get("max_intentos")
+                    )
             return
-        MainView(self.ventana,usuario=usuario,rol=rol)
+        finally:
+            self._procesando = False
+            if not self.bloqueado:
+                self.boton_ingresar.config(state="normal")
+        self.cancelar_temporizador()
+        MainView(self.ventana, usuario=usuario, rol=rol)
+

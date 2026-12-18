@@ -6,3 +6,6 @@ pillow==13.0.0
 reportlab==5.1.2
 sqlparse==0.6.1
 tzdata==2026.6
+cryptography==50.0.0
+openpyxl==3.1.5
+cheroot==11.1.2

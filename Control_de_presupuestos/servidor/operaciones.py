@@ -38,6 +38,7 @@ GESTION = [
     "agregar_presupuesto_apu",
     "obtener_gastos",
     "obtener_obras",
+    "obtener_panel_inicio",
     "obtener_presupuestos",
     "obtener_presupuestos_detallados",
     "obtener_resumen_costos",
@@ -52,6 +53,7 @@ GESTION = [
     "actualizar_partida_cotizacion",
     "eliminar_partida_cotizacion",
     "obtener_cotizaciones",
+    "obtener_cotizacion_completa",
     "obtener_detalle_cotizacion",
     "obtener_totales_cotizacion",
     "cambiar_estado_cotizacion"

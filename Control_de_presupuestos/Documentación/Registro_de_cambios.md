@@ -132,3 +132,69 @@ Corrección de defectos y mejoras de validación y usabilidad.
 
 **Estado:**
 Finalizado.
+## Actualización de estabilidad y recuperación (posterior al commit 04)
+
+- Corrección del cierre de conexiones SQLite y del reemplazo de respaldo.
+- Copia previa, cancelación segura y bloqueo de restauración mientras el servidor está activo.
+- Mejoras de validación, sesiones, sincronización, códigos, asistente y exportaciones PDF.
+- Nuevas pruebas de regresión y herramienta local de cambio de contraseña.
+- Se conserva el alcance, los datos originales y el flujo de trabajo anterior.
+
+Estado: correcciones implementadas y pruebas automatizadas ejecutadas en
+copias temporales; confirmación manual en Windows 11 pendiente.
+Ver Integracion_final/05_estabilidad_y_recuperacion.md.
+
+## Ajuste de contador de intentos de acceso
+- Se muestra «Intento 1 de 3. Quedan 2 intentos» y «Intento 2 de 3. Queda 1 intento».
+- Durante el bloqueo se mantiene «Intento 3 de 3» con el tiempo restante.
+- El valor se recibe desde el servidor; se conserva la política de bloqueo y se mantiene la base de datos.
+- Se incorporan pruebas de contador, persistencia, reinicio y comunicación.
+
+## Ajuste de detalles de uso y coherencia de datos
+
+- Se corrigió la fecha fija del formulario de Gastos y la pérdida de precisión
+  al editar montos. Se usan identificadores únicos para seleccionar obras.
+- Se mejoraron búsquedas, estados vacíos, recuperación ante fallos de consulta
+  y conservación de selecciones.
+- Se comprobaron costos de APU dentro de la transacción de guardado del
+  presupuesto y se unificó la consulta de cotización para pantalla y PDF.
+- Se mejoró la sincronización de catálogos y la entrada decimal del asistente.
+- Se agregaron 16 pruebas automatizadas de regresión sobre copias temporales.
+
+Estado: implementado, 55 pruebas satisfactorias de 62; 7 omitidas por
+no disponer de Django. Validación visual y conectividad real entre equipos
+pendientes en Windows 11. Ver Integracion_final/07_detalles_de_uso.md.
+
+## 3.1.0 — Entrega profesional
+- Inicio asistido, accesos de Windows, panel de datos, ayuda y opciones de cuenta.
+- MFA administrativo, contraseña inicial, bloqueo y expiración de sesión, TLS,
+  autorización de administración, claves de instalación y bitácora.
+- Respaldos cifrados verificables y programación configurable, índices y revisión.
+- Exportación de cinco reportes en Excel, búsqueda/filtros, ordenación, controles
+  visuales y confirmación de formularios.
+- Pruebas automatizadas nuevas y plan de aceptación Windows (pendiente de ejecución).
+  No se reemplaza la base de producción ni se elimina funcionalidad previa.
+
+
+## 3.1.1 — Acceso simplificado y validación reforzada
+- Por solicitud del usuario, se retira MFA/TOTP tanto de la interfaz como del servidor.
+  La migración limpia los secretos antiguos en la BD y revoca las sesiones previas una vez.
+  Conserva hashes, cuentas, roles, contraseñas temporales, bloqueo y sesión única.
+- Mostrar/ocultar contraseña, creación agrupada de partidas y recursos, búsqueda de
+  catálogo, edición de consumos, costo directo visible y borrador de APU con cancelar/aplicar.
+- Validación previa a guardar con foco en el campo, controles de texto normalizado y
+  rechazo de valores numéricos ambiguos y claves JSON duplicadas. Conserva módulos y datos.
+- Suite actualizada de 86 pruebas automatizadas. Aceptación visual y multi-PC Windows pendiente.
+
+
+## 3.1.2 — Estabilidad transversal y contraseña permanente
+
+- Corrección de captura de ventanas nativas Tcl/Tk: los selectores ya no intentan
+  resolver una ventana emergente sin objeto Python. La revisión automática se
+  aplaza y se reanuda sin cerrar el formulario; errores de recarga se registran y reintentan.
+- Exportación PDF/Excel con manejo de dependencias, permisos y destino.
+- Migración de contraseñas sin reemplazar hash ni salt: se elimina la obligación
+  inicial en cuentas existentes, nuevas y restablecidas. Las credenciales débiles
+  de demostración siguen restringidas al PC servidor.
+- Se conserva bloqueo de 60 s, contador de intentos, sesión única y permisos.
+- Se añade probar_interfaz_312.py y se actualizan las pruebas de acceso.

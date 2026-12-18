@@ -1,0 +1,18 @@
+# Entorno local, bases de clientes y temporales (se conserva sefel.db original).
+.venv/
+__pycache__/
+*.py[cod]
+servidor.db
+servidor.db-*
+.sefel-*.lock
+.respaldo-*
+.restauracion-*
+.instalacion-*
+restauracion_temporal.db*
+*.log
+.env
+
+.sefel-private/
+certificado_SEFEL.pem
+*.sefel
+*.key

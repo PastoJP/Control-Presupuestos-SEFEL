@@ -30,6 +30,10 @@ BLANCO = colors.white
 # GENERADOR GENERAL DE REPORTES
 # ==========================================================
 
+from .archivo_pdf import pdf_seguro
+
+
+@pdf_seguro
 def generar_reporte(
     ruta,
     titulo,
@@ -161,7 +165,6 @@ def generar_reporte(
 
     # Pie de página reutilizado en todos los reportes.
 
-    # Encapsula la operación de pie pagina dentro de reportes para separar esta responsabilidad del resto del flujo.
     def pie_pagina(canvas, doc):
 
         canvas.saveState()
@@ -384,32 +387,10 @@ def reporte_presupuesto_detallado(ruta, cotizacion_id):
     precios unitarios, subtotales y total general.
     """
 
-    # Obtenemos cotizaciones.
-    cotizaciones = api.obtener_cotizaciones()
-
-    cotizacion = next(
-        (
-            fila for fila in cotizaciones
-            if fila[0] == cotizacion_id
-        ),
-        None
-    )
-
-    # Comprobamos la condición requerida antes de continuar.
-    if cotizacion is None:
-
-        raise ValueError(
-            "No se encontró la cotización seleccionada."
-        )
-
-    # Obtenemos detalle cotizacion.
-    detalles = api.obtener_detalle_cotizacion(
-        cotizacion_id
-    )
-
-    # Obtenemos totales cotizacion.
-    totales = api.obtener_totales_cotizacion(
-        cotizacion_id
+    # Los tres elementos corresponden al mismo estado de la cotización.
+    datos = api.obtener_cotizacion_completa(cotizacion_id)
+    cotizacion, detalles, totales = (
+        datos["cotizacion"], datos["detalles"], datos["totales"]
     )
 
     # Comprobamos la condición requerida antes de continuar.

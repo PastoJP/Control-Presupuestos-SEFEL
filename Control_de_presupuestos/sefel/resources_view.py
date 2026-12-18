@@ -1,6 +1,7 @@
 
 import tkinter as tk
 from tkinter import ttk, messagebox
+from .presentacion import error_consulta, restaurar_seleccion
 import math
 import sqlite3
 
@@ -38,7 +39,6 @@ from .cliente_api import (
 
 
 # Vista o componente ResourcesView del sistema.
-# Agrupa el estado y las operaciones de ResourcesView dentro del módulo resources_view.
 class ResourcesView:
 
     # ==================================================
@@ -74,7 +74,6 @@ class ResourcesView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_recursos())
 
-    # Encapsula la operación de limpiar dentro de resources_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
 
         # Elimina los elementos gráficos de la pantalla
@@ -342,6 +341,8 @@ class ResourcesView:
             font=FUENTE_ENTRADA
         )
 
+        from .interfaz_profesional import FILTROS
+        self.entrada_busqueda.insert(0,FILTROS.get("recursos",""))
         self.entrada_busqueda.pack(
             fill="x",
             ipady=5,
@@ -356,6 +357,11 @@ class ResourcesView:
             "<KeyRelease>",
             self.filtrar_recursos
         )
+
+        self.filtro_estado=ttk.Combobox(panel,values=("Todos los estados","Activo","Inactivo"),state="readonly")
+        self.filtro_estado.set(FILTROS.get("recursos_estado","Todos los estados"))
+        self.filtro_estado.pack(anchor="w",pady=(0,5))
+        self.filtro_estado.bind("<<ComboboxSelected>>", self.filtrar_recursos)
 
     # Filtramos recursos.
     def filtrar_recursos(self, event=None):
@@ -512,16 +518,15 @@ class ResourcesView:
         )
 
     # Cargamos recursos.
-    # Carga recursos y actualiza los datos utilizados por esta pantalla.
     def cargar_recursos(self):
 
         # Elimina las filas visibles de la tabla.
         # Esto no elimina registros de SQLite.
 
-        for registro in self.tabla.get_children():
-            self.tabla.delete(registro)
 
         texto = self.entrada_busqueda.get().strip()
+        from .interfaz_profesional import FILTROS
+        FILTROS["recursos"]=texto
 
         # Controlamos las excepciones que puedan producirse durante la operación.
         try:
@@ -534,16 +539,17 @@ class ResourcesView:
             else:
                 datos = obtener_recursos()
 
-        except sqlite3.Error:
+        except sqlite3.Error as error:
+            return error_consulta(self, "Recursos", error)
 
-            # Informamos al usuario del resultado de la operación.
-            messagebox.showerror(
-                "Recursos",
-                "No fue posible consultar los recursos."
-            )
-
-            return
-
+        if getattr(self,"filtro_estado",None) is not None:
+            estado_filtro=self.filtro_estado.get()
+            FILTROS["recursos_estado"]=estado_filtro
+            if estado_filtro in ("Activo","Inactivo"):
+                datos=[r for r in datos if bool(r[-1])==(estado_filtro=="Activo")]
+        seleccion = self.tabla.selection()
+        for registro in self.tabla.get_children():
+            self.tabla.delete(registro)
         self.recursos.clear()
 
         for recurso in datos:
@@ -585,8 +591,11 @@ class ResourcesView:
             )
 
         self.etiqueta_total.config(
-            text=f"Recursos mostrados: {len(datos)}"
+            text=f"Recursos mostrados: {len(datos)}" + (" — sin coincidencias" if not datos else "")
         )
+
+        restaurar_seleccion(self.tabla, seleccion)
+        return True
 
     # ==================================================
     # VALIDACIÓN DE PERMISOS Y SELECCIÓN
@@ -611,7 +620,6 @@ class ResourcesView:
         return True
 
     # Obtenemos seleccion.
-    # Recupera seleccion para que el módulo que llama pueda utilizar el resultado.
     def obtener_seleccion(self):
 
         # Comprueba que exista una fila seleccionada
@@ -690,10 +698,10 @@ class ResourcesView:
 
         nombres = [
             ("codigo", "Código"),
-            ("nombre", "Nombre"),
-            ("categoria", "Categoría"),
-            ("unidad", "Unidad de medida"),
-            ("precio", "Precio unitario")
+            ("nombre", "Nombre *"),
+            ("categoria", "Categoría *"),
+            ("unidad", "Unidad de medida *"),
+            ("precio", "Precio unitario *")
         ]
 
         for clave, titulo in nombres:
@@ -767,6 +775,19 @@ class ResourcesView:
 
         campos["codigo"].configure(state="readonly")
 
+        from .validaciones import texto, ErrorValidacion
+        from .presentacion import numero_entrada
+        from .interfaz_profesional import validar_en_campo, validar_formulario
+        reglas={
+            'nombre':lambda v:texto(v,"Nombre"),
+            'categoria':lambda v:texto(v,"Categoría",100),
+            'unidad':lambda v:texto(v,"Unidad",50),
+            'precio':lambda v:numero_entrada(v,"Precio unitario")
+        }
+        for nombre_campo,regla in reglas.items():
+            validar_en_campo(campos[nombre_campo],regla)
+        campos["nombre"].focus_set()
+
         def guardar():
 
             # Comprobamos la condición requerida antes de continuar.
@@ -779,25 +800,21 @@ class ResourcesView:
             unidad = campos["unidad"].get().strip()
             precio_texto = campos["precio"].get().strip()
 
-            # Evita registrar campos vacíos o que
-            # contengan solamente espacios.
-
-            if not all((
-                codigo,
-                nombre,
-                categoria,
-                unidad,
-                precio_texto
-            )):
-
-                # Informamos al usuario del resultado de la operación.
-                messagebox.showerror(
-                    "Datos incompletos",
-                    "Debe completar todos los campos.",
-                    parent=formulario
-                )
-
+            try:
+                validar_formulario(campos,reglas)
+            except ErrorValidacion as error:
+                messagebox.showwarning("Revise los datos",str(error),parent=formulario)
                 return
+
+            # El código es automático; identificar el campo vacío y llevar
+            # el foco directamente a él evita mensajes poco útiles.
+            for clave, valor, etiqueta in (("nombre", nombre, "nombre"), ("categoria", categoria, "categoría"),
+                            ("unidad", unidad, "unidad de medida"), ("precio", precio_texto, "precio")):
+                if not valor:
+                    messagebox.showwarning("Datos incompletos",
+                                           f"Complete el campo {etiqueta}.", parent=formulario)
+                    campos[clave].focus_set()
+                    return
 
             # Verifica que la categoría pertenezca
             # a las cuatro categorías permitidas.
@@ -819,9 +836,7 @@ class ResourcesView:
                 # Convierte el precio ingresado a un número.
                 # Permite utilizar coma o punto decimal.
 
-                precio = float(
-                    precio_texto.replace(",", ".")
-                )
+                precio = numero_entrada(precio_texto,"Precio unitario")
 
             except ValueError:
 
@@ -877,12 +892,12 @@ class ResourcesView:
                         precio
                     )
 
-            except sqlite3.Error:
+            except sqlite3.Error as error:
 
                 # Informamos al usuario del resultado de la operación.
                 messagebox.showerror(
                     "Error de base de datos",
-                    "No fue posible guardar el recurso.",
+                    f"No fue posible guardar el recurso: {error}",
                     parent=formulario
                 )
 
@@ -1005,12 +1020,12 @@ class ResourcesView:
             else:
                 resultado = desactivar_recurso(recurso_id)
 
-        except sqlite3.Error:
+        except sqlite3.Error as error:
 
             # Informamos al usuario del resultado de la operación.
             messagebox.showerror(
                 "Recursos",
-                "No fue posible modificar el estado."
+                f"No fue posible modificar el estado: {error}"
             )
 
             return
@@ -1052,7 +1067,6 @@ class ResourcesView:
         )
 
     # Abrimos la vista de partidas.
-    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1073,7 +1087,6 @@ class ResourcesView:
         )
 
     # Abrimos la vista de presupuestos.
-    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
 
         from .budget_view import BudgetView
@@ -1085,7 +1098,6 @@ class ResourcesView:
         )
 
     # Abrimos la vista de gastos.
-    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
 
         from .expenses_view import ExpensesView
@@ -1097,7 +1109,6 @@ class ResourcesView:
         )
 
     # Abrimos la vista de comparacion.
-    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
 
         from .compare_view import CompareView
@@ -1109,7 +1120,6 @@ class ResourcesView:
         )
 
     # Cerramos sesion.
-    # Encapsula la operación de cerrar sesion dentro de resources_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         # Elimina la interfaz actual y devuelve al usuario

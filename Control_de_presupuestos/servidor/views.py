@@ -1,92 +1,146 @@
-# Cada proceso Django atiende únicamente las operaciones de su servicio.
+"""API de cada servicio: autorización, validación y errores controlados."""
 import json
+import logging
 import os
 import sqlite3
-from sefel import cotizaciones, identificadores, proyecto_guiado
+
+from django.core.exceptions import RequestDataTooBig
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_GET
+
+from sefel import cotizaciones, identificadores, proyecto_guiado
 from sefel import database as db
 from sefel.validaciones import argumentos, ErrorValidacion
-from . import seguridad
+from . import seguridad, mantenimiento
 from .operaciones import CATALOGO, GESTION, LECTURA
 
-# Devuelve el estado del servicio para las comprobaciones de disponibilidad.
-def estado_servidor(request):
-    return JsonResponse({"estado":"activo", "servicio":os.environ.get("SEFEL_SERVICIO","auth")})
+logger = logging.getLogger(__name__)
+LIMITE_SOLICITUD = 65536
 
-# Punto de entrada HTTP: comprueba servicio, sesión, permisos y argumentos antes de ejecutar una operación permitida; convierte errores en respuestas JSON.
-@csrf_exempt
+
+def error(mensaje, estado):
+    return JsonResponse({"error": mensaje}, status=estado)
+
+
+@require_GET
+def estado_servidor(request):
+    return JsonResponse({"estado": "activo", "servicio": os.environ.get("SEFEL_SERVICIO", "auth")})
+
+
+def _objeto_sin_duplicados(pares):
+    """Evita que claves repetidas oculten un dato enviado en la solicitud."""
+    resultado={}
+    for clave,valor in pares:
+        if clave in resultado:
+            raise ValueError("Campo JSON duplicado.")
+        resultado[clave]=valor
+    return resultado
+
+
+def _rechazar_constante(valor):
+    raise ValueError("Número JSON no válido.")
+
+
+@csrf_exempt  # La API no autentica con cookies: exige un token Bearer explícito.
 @require_POST
 def api(request, operacion):
     servicio = os.environ.get("SEFEL_SERVICIO", "auth")
     try:
-        if len(request.body)>65536:
-            return JsonResponse({"error":"Solicitud demasiado grande"},status=413)
-        # Interpretar el cuerpo JSON; se espera un objeto con los datos de la operación.
-        datos = json.loads(request.body)
-        if not isinstance(datos,dict): raise ValueError()
-        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if len(request.body) > LIMITE_SOLICITUD:
+            return error("Solicitud demasiado grande.", 413)
+        datos = json.loads(request.body, parse_constant=_rechazar_constante, object_pairs_hook=_objeto_sin_duplicados)
+        if not isinstance(datos, dict):
+            return error("Datos inválidos.", 400)
+        origen = request.META.get("REMOTE_ADDR", "local")
+        if os.environ.get("SEFEL_TLS")=="1" and not request.is_secure():
+            return error("La conexión requiere HTTPS.", 403)
         if servicio == "auth" and operacion == "login":
             usuario, clave = datos.get("usuario"), datos.get("clave")
-            if not isinstance(usuario,str) or not isinstance(clave,str) or len(usuario)>128 or len(clave)>1024: raise ValueError()
-            resultado, estado = seguridad.ingresar(usuario,clave,request.META.get("REMOTE_ADDR", "local"))
+            if (not isinstance(usuario, str) or not isinstance(clave, str)
+                    or len(usuario) > 128 or len(clave) > 1024
+                    or any(0xD800 <= ord(c) <= 0xDFFF for c in usuario + clave)):
+                return error("Usuario o contraseña incorrectos.", 400)
+            resultado, estado = seguridad.ingresar(usuario, clave, origen)
+            return JsonResponse(resultado, status=estado)
+        if servicio == "auth" and operacion == "completar_acceso":
+            resultado,estado=seguridad.completar_acceso(datos.get("ticket"),datos,origen)
             return JsonResponse(resultado,status=estado)
-        # Consultar el rol desde la sesión del servidor, no desde un valor declarado por el cliente.
-        rol = seguridad.identidad(token)
-        if rol not in ("administrador","gerencia"):
-            return JsonResponse({"error":"Sesión inválida o vencida"},status=401)
-        if servicio == "auth" and operacion == "logout":
-            seguridad.salir(token)
+        if servicio == "auth" and operacion == "cancelar_acceso":
+            seguridad.cancelar_acceso(datos.get("ticket"),origen)
             return JsonResponse({"resultado":True})
+
+        cabecera = request.headers.get("Authorization", "")
+        token = cabecera[7:] if cabecera.startswith("Bearer ") else ""
+        # La revisión automática no cuenta como interacción humana.
+        actividad = (datos.get("actividad") is True if operacion=="revision"
+                     else datos.get("_automatica") is not True)
+        identidad=seguridad.identidad_actual(token,actividad)
+        if not identidad:
+            return error("Sesión inválida, vencida o cerrada por inactividad.",401)
+        actor,rol=identidad
+
+        if servicio == "auth":
+            if operacion=="logout":
+                seguridad.salir(token)
+                return JsonResponse({"resultado":True})
+            if operacion=="cambiar_mi_clave":
+                resultado=seguridad.cambiar_mi_clave(actor,datos.get("anterior"),datos.get("nueva"))
+                return JsonResponse({"resultado":resultado})
+            # Lista cerrada: no se resuelve libremente una función de seguridad.
+            acciones={
+                "listar_usuarios":lambda:seguridad.listar_usuarios(actor),
+                "crear_cuenta":lambda:seguridad.crear_cuenta(actor,datos.get("usuario"),datos.get("clave"),datos.get("rol")),
+                "cambiar_estado_cuenta":lambda:seguridad.cambiar_estado_cuenta(actor,datos.get("usuario"),datos.get("activo")),
+                "asignar_clave_temporal":lambda:seguridad.asignar_clave_temporal(actor,datos.get("usuario"),datos.get("clave")),
+                "listar_eventos":lambda:seguridad.listar_eventos(actor),
+                "estado_respaldos":lambda:mantenimiento.consultar_estado(actor),
+                "configurar_respaldos":lambda:mantenimiento.configurar(actor,datos.get("habilitado"),datos.get("intervalo")),
+                "crear_respaldo":lambda:mantenimiento.ejecutar(actor),
+            }
+            if operacion not in acciones:
+                return error("Operación no disponible.",404)
+            if rol!="administrador":
+                return error("Permiso denegado.",403)
+            return JsonResponse({"resultado":acciones[operacion]()},json_dumps_params={"allow_nan":False})
+
         if servicio == "gestion" and operacion == "revision":
-            import hashlib
-            with db.obtener_conexion() as c:
-                # Tablas que se supervisan para detectar cambios
-                # y sincronizar la información entre los clientes.
-                tablas = (
-                    "obras",
-                    "recursos",
-                    "partidas",
-                    "apu_detalle",
-                    "presupuestos",
-                    "gastos",
-                    "cotizaciones",
-                    "cotizacion_detalle"
-                )
+            return JsonResponse({"resultado": mantenimiento.revision()})
 
-                datos = [
-                    c.execute(
-                        "SELECT * FROM " + tabla + " ORDER BY id"
-                    ).fetchall()
-                    for tabla in tablas
-                ]
-
-            return JsonResponse({"resultado":hashlib.sha256(repr(datos).encode()).hexdigest()})
-        # Limitar las operaciones a la lista explícita del servicio antes de buscar funciones.
-        permitidas = {"catalogo":CATALOGO,"gestion":GESTION}.get(servicio,[])
+        permitidas = {"catalogo": CATALOGO, "gestion": GESTION}.get(servicio, ())
         if operacion not in permitidas:
-            return JsonResponse({"error":"Operación no disponible"},status=404)
+            return error("Operación no disponible.", 404)
         if rol != "administrador" and operacion not in LECTURA:
-            return JsonResponse({"error":"Permiso denegado"},status=403)
-                # Buscamos la operación solicitada en el módulo de cotizaciones.
-        funcion = getattr(proyecto_guiado, operacion, None) or getattr(identificadores, operacion, None) or getattr(cotizaciones, operacion, None)
-
-        # Si la operación no pertenece a cotizaciones,
-        # utilizamos las funciones originales de database.py.
-        if funcion is None:
-            funcion = getattr(db, operacion)
-
-        # Ejecutamos la función utilizando los argumentos
-        # recibidos desde la aplicación cliente.
-        # Validar firma, tipos y rangos antes de llamar a la operación autorizada.
+            return error("Permiso denegado.", 403)
+        funcion = (getattr(proyecto_guiado, operacion, None)
+                   or getattr(identificadores, operacion, None)
+                   or getattr(cotizaciones, operacion, None)
+                   or getattr(db, operacion))
         args, kwargs = argumentos(funcion, datos.get("args", []), datos.get("kwargs", {}))
-        resultado = funcion(*args, **kwargs)
-
-        return JsonResponse({"resultado":resultado},json_dumps_params={"allow_nan":False})
-    except ErrorValidacion as error:
-        return JsonResponse({"error":str(error)},status=400)
-    except (ValueError,TypeError,KeyError,OverflowError):
-        return JsonResponse({"error":"Datos inválidos"},status=400)
-    except sqlite3.Error:
-        return JsonResponse({"error":"No fue posible completar la operación de base de datos"},status=409)
+        try:
+            resultado = funcion(*args, **kwargs)
+        except ErrorValidacion:
+            raise
+        except ValueError as exc:
+            # Los ValueError de las operaciones de negocio indican reglas
+            # incumplidas (por ejemplo, cotización sin partidas o APU inactivo).
+            return error(str(exc) if type(exc) is ValueError else "Datos inválidos.", 400)
+        return JsonResponse({"resultado": resultado}, json_dumps_params={"allow_nan": False})
+    except RequestDataTooBig:
+        return error("Solicitud demasiado grande.", 413)
+    except ErrorValidacion as exc:
+        return error(str(exc), 400)
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return error("Datos inválidos.", 400)
+    except sqlite3.IntegrityError:
+        return error("Los datos incumplen una restricción de la base de datos.", 409)
+    except sqlite3.OperationalError:
+        logger.warning("Error operativo de SQLite en operación autorizada.")
+        return error("La base de datos no está disponible temporalmente. Compruebe el registro antes de reintentar.", 503)
+    except (sqlite3.Error, OSError):
+        logger.error("No fue posible acceder a los datos de SEFEL.")
+        return error("No fue posible completar la operación de base de datos.", 503)
+    except Exception:
+        # No se envían trazas, rutas internas ni datos de la solicitud al cliente.
+        logger.error("Error inesperado en la API de SEFEL.")
+        return error("Error interno. Si persiste, contacte con el administrador.", 500)

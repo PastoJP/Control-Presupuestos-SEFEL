@@ -21,11 +21,16 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-from django.core.management.utils import get_random_secret_key
-SECRET_KEY = os.environ.get("SEFEL_SECRET_KEY") or get_random_secret_key()
+from .secretos import clave_django
+# Se respeta la configuración externa y la base temporal de pruebas.
+os.environ.setdefault("SEFEL_DB_PATH", str(BASE_DIR / "servidor.db"))
+SECRET_KEY = os.environ.get("SEFEL_SECRET_KEY") or clave_django()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
+
+# Límite de tamaño antes de procesar una solicitud en memoria.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 65536
 
 ALLOWED_HOSTS = os.environ.get("SEFEL_HOSTS", "127.0.0.1,localhost").split(",")
 
@@ -43,6 +48,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'servidor.middleware.NoGuardarAPI',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -88,7 +94,7 @@ WSGI_APPLICATION = 'servidor.wsgi.application'
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "servidor.db",
+        "NAME": Path(os.environ["SEFEL_DB_PATH"]),
         "OPTIONS": {
             "timeout": 10,
         },
@@ -97,9 +103,7 @@ DATABASES = {
 
 # Permite que las funciones existentes de database.py
 # utilicen la misma base de datos configurada en Django.
-os.environ["SEFEL_DB_PATH"] = str(
-    DATABASES["default"]["NAME"]
-)
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators

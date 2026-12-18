@@ -4,7 +4,6 @@ import os
 import sys
 
 
-# Encapsula la operación de main dentro de manage para separar esta responsabilidad del resto del flujo.
 def main():
     """Run administrative tasks."""
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'servidor.settings')
@@ -17,7 +16,22 @@ def main():
             "available on your PYTHONPATH environment variable? Did you "
             "forget to activate a virtual environment?"
         ) from exc
-    execute_from_command_line(sys.argv)
+    if len(sys.argv) > 1 and sys.argv[1] == "runserver":
+        from pathlib import Path
+        from sefel.bloqueo_archivos import bloquear, ROLES
+        servicio = os.environ.get("SEFEL_SERVICIO", "auth")
+        if servicio not in ROLES[1:]:
+            sys.exit("Servicio SEFEL desconocido.")
+        try:
+            # Sin autorecarga: el proceso que bloquea debe ser el que atiende.
+            if "--noreload" not in sys.argv:
+                sys.argv.append("--noreload")
+            with bloquear(Path(__file__).resolve().parent, servicio):
+                execute_from_command_line(sys.argv)
+        except RuntimeError as error:
+            sys.exit(str(error))
+    else:
+        execute_from_command_line(sys.argv)
 
 
 # Ejecutamos el programa únicamente cuando se inicia este archivo directamente.

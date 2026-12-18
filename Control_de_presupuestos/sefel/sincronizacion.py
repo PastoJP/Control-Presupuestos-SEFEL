@@ -1,49 +1,117 @@
-# Un único temporizador por vista. Se cancela al destruir su widget de referencia.
-import threading
+"""Sincronización de cada vista sin modificar Tkinter desde otros hilos."""
+import logging
 import queue
+import threading
+import tkinter as tk
+from tkinter import messagebox
+
 from . import cliente_api as api
 from .configuracion import INTERVALO
 
-# Configuramos la sincronización periódica de la vista.
+
 def iniciar(vista, actualizar):
-    ventana=vista.ventana
-    ancla=ventana.winfo_children()[0]
-    cola=queue.Queue()
-    anterior=None
-    activo=False
-    titulo=ventana.title().split(" | Sin conexión")[0]
-    # Consultamos la revisión de datos en el servidor.
-    # Encapsula la operación de consultar dentro de sincronizacion para separar esta responsabilidad del resto del flujo.
+    from .interfaz_profesional import configurar_vista, indicar, hay_modal, hijos_python
+    ventana = vista.ventana
+    configurar_vista(vista)
+    ancla = hijos_python(ventana)[0]
+    cola = queue.Queue()
+    anterior = None
+    activo = False
+    reconectar = True
+    detenido = False
+    temporizador = None
+    titulo = ventana.title().split(" | Sin conexión")[0].split(" | Actualización pendiente")[0].split(" | Conectado")[0]
+    ventana.title(titulo)
+    # Las respuestas de una cuenta anterior no pueden actualizar la nueva vista.
+    token = api.TOKEN
+
     def consultar():
-        # Controlamos las excepciones que puedan producirse durante la operación.
         try:
-            datos=api.solicitud(8002,"revision",{})["resultado"]
-            cola.put((True,datos))
+            revision = api.solicitud(8002, "revision", {"actividad":api.actividad_pendiente()}, token=token)["resultado"]
+            cola.put(("ok", revision))
+        except api.ErrorAPI as error:
+            cola.put(("sesion" if error.estado == 401 else "error", None))
         except Exception:
-            cola.put((False,None))
-    # Procesamos la respuesta y programamos la siguiente comprobación.
+            cola.put(("error", None))
+
+    def cancelar(event=None):
+        nonlocal detenido, temporizador
+        if event is not None and event.widget != ancla:
+            return
+        detenido = True
+        if temporizador is not None:
+            try:
+                ventana.after_cancel(temporizador)
+            except tk.TclError:
+                pass
+            temporizador = None
+
     def ciclo():
-        nonlocal anterior,activo
-        # Comprobamos la condición requerida antes de continuar.
-        if not ancla.winfo_exists(): return
-        # Controlamos las excepciones que puedan producirse durante la operación.
+        nonlocal anterior, activo, reconectar, temporizador
+        temporizador = None
+        if detenido or not ancla.winfo_exists() or api.TOKEN != token:
+            return
         try:
-            ok,revision=cola.get_nowait()
-            activo=False
-            ventana.title(titulo if ok else titulo+" | Sin conexión")
-            if ok and revision != anterior:
-                # No interrumpir formularios modales ni ediciones de gastos.
-                if not any(w.winfo_class()=="Toplevel" for w in ventana.winfo_children()) and not getattr(vista,"gasto_editando_id",None):
-                    # Comprobamos la condición requerida antes de continuar.
-                    if anterior is not None:
-                        # Controlamos las excepciones que puedan producirse durante la operación.
-                        try: actualizar()
-                        except api.ErrorAPI: pass
-                    anterior=revision
-        except queue.Empty: pass
-        # Comprobamos la condición requerida antes de continuar.
-        if not activo:
-            activo=True
-            threading.Thread(target=consultar,daemon=True).start()
-        ventana.after(INTERVALO,ciclo)
-    ventana.after(INTERVALO,ciclo)
+            estado, revision = cola.get_nowait()
+            activo = False
+            if estado == "sesion":
+                # No confundimos un token revocado con una caída de red.
+                api.TOKEN = ""
+                api.USUARIO = api.ROL = ""
+                cancelar()
+                for widget in hijos_python(ventana):
+                    widget.destroy()
+                from .login import LoginView
+                LoginView(ventana)
+                messagebox.showwarning("Sesión finalizada", "La sesión venció o fue cerrada. Inicie sesión nuevamente.", parent=ventana)
+                return
+            if estado == "ok":
+                indicar(ventana, "Conectado")
+                # Durante diálogos y edición se difiere la recarga para no
+                # interferir con datos que el usuario todavía no ha guardado.
+                modal = hay_modal(ventana)
+                if not modal and not getattr(vista, "gasto_editando_id", None):
+                    if reconectar or revision != anterior or getattr(vista, "_actualizacion_pendiente", False):
+                        vista._actualizando_automaticamente = True
+                        api.AUTOMATICA = True
+                        try:
+                            resultado = actualizar()
+                        except api.ErrorAPI:
+                            resultado = False
+                        finally:
+                            vista._actualizando_automaticamente = False
+                            api.AUTOMATICA = False
+                        # Primer ciclo y fallos parciales también se reintentan.
+                        if resultado is False:
+                            reconectar = True
+                            ventana.title(titulo + " | Actualización pendiente")
+                        else:
+                            anterior, reconectar = revision, False
+                            vista._actualizacion_pendiente = False
+                            ventana.title(titulo)
+                    else:
+                        ventana.title(titulo)
+            else:
+                indicar(ventana, "Sin conexión")
+                ventana.title(titulo + " | Sin conexión")
+                reconectar = True
+        except queue.Empty:
+            pass
+        except Exception as error:
+            # La recarga automática nunca debe interrumpir un formulario ni
+            # detener permanentemente la revisión de sesión y conexión.
+            logging.getLogger("sefel.cliente").error(
+                "Fallo de sincronización (%s)", type(error).__name__
+            )
+            reconectar = True
+            if detenido or not ancla.winfo_exists():
+                return
+            ventana.title(titulo + " | Actualización pendiente")
+        if not detenido:
+            if not activo:
+                activo = True
+                threading.Thread(target=consultar, daemon=True).start()
+            temporizador = ventana.after(INTERVALO, ciclo)
+
+    ancla.bind("<Destroy>", cancelar, add="+")
+    temporizador = ventana.after(0, ciclo)

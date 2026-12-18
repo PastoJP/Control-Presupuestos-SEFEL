@@ -1,3 +1,5 @@
+import logging
+from pathlib import Path
 import tkinter as tk
 
 from tkinter import ttk, messagebox, filedialog
@@ -15,7 +17,6 @@ from .reportes import (
 
 
 # Vista o componente ReportesView del sistema.
-# Agrupa el estado y las operaciones de ReportesView dentro del módulo reportes_view.
 class ReportesView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -26,6 +27,9 @@ class ReportesView:
         self.rol = rol
 
         self.construir_interfaz()
+        # Mantiene activa la sesión y el indicador de red también en Reportes.
+        from .sincronizacion import iniciar
+        iniciar(self, lambda: None)
 
 
     # ======================================================
@@ -152,6 +156,12 @@ class ReportesView:
             pady=(5, 20)
         )
 
+        formatos=tk.Frame(contenido,bg=COLOR_FONDO)
+        formatos.pack(fill="x",pady=(0,10))
+        tk.Label(formatos,text="Formato de exportación:",bg=COLOR_FONDO).pack(side="left")
+        self.formato=ttk.Combobox(formatos,values=("PDF","Excel"),state="readonly",width=12)
+        self.formato.pack(side="left",padx=8)
+        self.formato.current(0)
         # Cada reporte tiene un título, una descripción
         # y una función asociada para generar su PDF.
 
@@ -233,7 +243,7 @@ class ReportesView:
 
             tk.Button(
                 tarjeta,
-                text="Generar PDF",
+                text="Generar reporte",
                 command=comando,
                 bg=COLOR_PRINCIPAL,
                 fg=COLOR_BLANCO,
@@ -282,43 +292,54 @@ class ReportesView:
     # ======================================================
 
     def guardar_reporte(self, nombre, funcion, *argumentos):
-        """
-        Solicita una ubicación y ejecuta el generador PDF
-        correspondiente al reporte seleccionado.
-        """
-
-        ruta = filedialog.asksaveasfilename(
-            parent=self.ventana,
-            title="Guardar reporte",
-            defaultextension=".pdf",
-            filetypes=[
-                ("Documento PDF", "*.pdf")
-            ],
-            initialfile=nombre
-        )
-
-        # Comprobamos la condición requerida antes de continuar.
-        if not ruta:
-            return
-
-        # Controlamos las excepciones que puedan producirse durante la operación.
+        """Selecciona formato y destino sin perder los datos al cancelar o fallar."""
         try:
-
+            excel = getattr(self, "formato", None) is not None and self.formato.get() == "Excel"
+            extension = ".xlsx" if excel else ".pdf"
+            if excel:
+                from . import reportes_excel
+                funcion = getattr(reportes_excel, funcion.__name__)
+            nombre = str(Path(nombre).with_suffix(extension))
+            ruta = filedialog.asksaveasfilename(
+                parent=self.ventana,
+                title="Guardar reporte",
+                defaultextension=extension,
+                filetypes=[("Libro Excel", "*.xlsx") if excel else ("Documento PDF", "*.pdf")],
+                initialfile=nombre
+            )
+            if not ruta:
+                return
+            if Path(ruta).suffix.lower() != extension:
+                messagebox.showwarning("Formato del reporte",
+                    f"El nombre debe terminar en {extension}. Seleccione nuevamente el destino.",
+                    parent=self.ventana)
+                return
             funcion(ruta, *argumentos)
-
-            # Informamos al usuario del resultado de la operación.
-            messagebox.showinfo(
-                "Reportes",
-                "Reporte generado correctamente."
-            )
-
+        except ModuleNotFoundError:
+            messagebox.showerror("Dependencia de reportes",
+                "Falta una dependencia. Cierre SEFEL y ejecute Instalar.bat antes de exportar.",
+                parent=self.ventana)
+            return
+        except PermissionError:
+            messagebox.showerror("No se pudo guardar",
+                "Cierre el archivo si está abierto y compruebe los permisos de la carpeta.",
+                parent=self.ventana)
+            return
+        except OSError:
+            messagebox.showerror("No se pudo guardar",
+                "Compruebe el espacio disponible y elija una carpeta accesible.",
+                parent=self.ventana)
+            return
+        except (api.ErrorAPI, ValueError) as error:
+            messagebox.showerror("Error al generar reporte", str(error), parent=self.ventana)
+            return
         except Exception as error:
-
-            # Informamos al usuario del resultado de la operación.
-            messagebox.showerror(
-                "Error al generar reporte",
-                str(error)
-            )
+            logging.getLogger("sefel.cliente").error("Exportación (%s)", type(error).__name__)
+            messagebox.showerror("Error al generar reporte",
+                "No se pudo completar la exportación. Intente con otro formato o revise el registro de aplicación.",
+                parent=self.ventana)
+            return
+        messagebox.showinfo("Reportes", "Reporte generado correctamente.", parent=self.ventana)
 
 
     # ======================================================
@@ -374,7 +395,6 @@ class ReportesView:
         selector.current(0)
 
         # Procesamos la confirmación del usuario.
-        # Encapsula la operación de confirmar dentro de reportes_view para separar esta responsabilidad del resto del flujo.
         def confirmar():
 
             registro = registros[selector.current()]
@@ -422,7 +442,6 @@ class ReportesView:
             ]
 
             # Ejecutamos la generación solicitada.
-            # Encapsula la operación de generar dentro de reportes_view para separar esta responsabilidad del resto del flujo.
             def generar(partida):
 
                 self.guardar_reporte(
@@ -478,7 +497,6 @@ class ReportesView:
             ]
 
             # Ejecutamos la generación solicitada.
-            # Encapsula la operación de generar dentro de reportes_view para separar esta responsabilidad del resto del flujo.
             def generar(cotizacion):
 
                 self.guardar_reporte(
@@ -525,7 +543,6 @@ class ReportesView:
         MainView(self.ventana, self.usuario, self.rol)
 
     # Abrimos la vista de recursos.
-    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
 
         from .resources_view import ResourcesView
@@ -575,7 +592,6 @@ class ReportesView:
         )
 
     # Cerramos sesion.
-    # Encapsula la operación de cerrar sesion dentro de reportes_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         from .login import LoginView

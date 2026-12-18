@@ -44,7 +44,19 @@ def base_datos_existe():
     return os.path.isfile(ruta)
 
 
-# Recupera conexion para que el módulo que llama pueda utilizar el resultado.
+class ConexionSEFEL(sqlite3.Connection):
+    """Confirma o revierte la transacción y siempre libera el archivo.
+
+    Se conserva la interfaz de sqlite3 para las funciones antiguas que
+    utilizan commit() y close() explícitamente.
+    """
+    def __exit__(self, tipo, valor, traza):
+        try:
+            return super().__exit__(tipo, valor, traza)
+        finally:
+            self.close()
+
+
 def obtener_conexion():
     """
     Establece una conexión con la base de datos configurada.
@@ -62,7 +74,7 @@ def obtener_conexion():
 
     # Establece un tiempo de espera de 10 segundos
     # cuando otra conexión está utilizando la base de datos.
-    conexion = sqlite3.connect(ruta, timeout=10)
+    conexion = sqlite3.connect(ruta, timeout=10, factory=ConexionSEFEL)
 
     # Activa las restricciones de claves foráneas
     # para mantener la integridad entre las tablas.
@@ -93,7 +105,6 @@ def generar_hash_contrasena(contrasena, salt=None):
     return salt.hex(), hash_contrasena.hex()
 
 
-# Encapsula la operación de verificar hash contrasena dentro de database para separar esta responsabilidad del resto del flujo.
 def verificar_hash_contrasena(contrasena, salt_hex, hash_guardado):
     """
     Comprueba una contraseña ingresada contra el hash
@@ -113,7 +124,6 @@ def verificar_hash_contrasena(contrasena, salt_hex, hash_guardado):
     )
 
 
-# Construye o inicializa usuario; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_usuario(
     usuario,
     contrasena,
@@ -163,7 +173,6 @@ def crear_usuario(
         conexion.close()
 
 
-# Encapsula la operación de verificar usuario dentro de database para separar esta responsabilidad del resto del flujo.
 def verificar_usuario(usuario, contrasena):
     """
     Verifica que el usuario exista y que la contraseña
@@ -172,22 +181,24 @@ def verificar_usuario(usuario, contrasena):
 
     # Abrimos la conexión con la base de datos.
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT password_hash, salt
-        FROM usuarios
-        WHERE usuario = ?
-        """,
-        (usuario,)
-    )
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT password_hash, salt
+            FROM usuarios
+            WHERE usuario = ?
+            """,
+            (usuario,)
+        )
 
-    # Recuperamos el resultado de la consulta.
-    resultado = cursor.fetchone()
+        # Recuperamos el resultado de la consulta.
+        resultado = cursor.fetchone()
 
-    conexion.close()
+    finally:
+        conexion.close()
 
     # Comprobamos la condición requerida antes de continuar.
     if resultado is None:
@@ -202,34 +213,34 @@ def verificar_usuario(usuario, contrasena):
     )
 
 # Obtenemos rol usuario.
-# Recupera rol usuario para que el módulo que llama pueda utilizar el resultado.
 def obtener_rol_usuario(usuario):
 
     # Abrimos la conexión con la base de datos.
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT rol
-        FROM usuarios
-        WHERE usuario = ?
-        """,
-        (usuario,)
-    )
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT rol
+            FROM usuarios
+            WHERE usuario = ?
+            """,
+            (usuario,)
+        )
 
-    # Recuperamos el resultado de la consulta.
-    resultado = cursor.fetchone()
+        # Recuperamos el resultado de la consulta.
+        resultado = cursor.fetchone()
 
-    conexion.close()
+    finally:
+        conexion.close()
 
     if resultado:
         return resultado[0]
 
     return None
 
-# Construye o inicializa usuario administrador; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_usuario_administrador():
     """
     Crea el usuario administrador inicial solamente
@@ -262,7 +273,6 @@ def crear_usuario_administrador():
             "123"
         )
 
-# Construye o inicializa usuario gerencia; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_usuario_gerencia():
     """
     Crea el usuario de gerencia solamente
@@ -298,7 +308,6 @@ def crear_usuario_gerencia():
 
 # CREACIÓN DE BASE DE DATOS
 
-# Construye o inicializa base datos; concentra esta tarea para reutilizarla desde el flujo principal.
 def crear_base_datos():
     conexion = obtener_conexion()
     cursor = conexion.cursor()
@@ -557,299 +566,317 @@ def crear_base_datos():
 
 # OBRAS
 
-# Encapsula la operación de agregar obra dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_obra(nombre, descripcion):
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Insertamos los datos en la base de datos.
-    cursor.execute(
-        """
-        INSERT INTO obras (nombre, descripcion)
-        VALUES (?, ?)
-        """,
-        (nombre, descripcion)
-    )
+        # Insertamos los datos en la base de datos.
+        cursor.execute(
+            """
+            INSERT INTO obras (nombre, descripcion)
+            VALUES (?, ?)
+            """,
+            (nombre, descripcion)
+        )
 
-    identificador = cursor.lastrowid
-    conexion.commit()
-    conexion.close()
+        identificador = cursor.lastrowid
+        conexion.commit()
+    finally:
+        conexion.close()
     return identificador
 
 
 # Obtenemos obras.
-# Recupera obras para que el módulo que llama pueda utilizar el resultado.
 def obtener_obras():
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT id, nombre, descripcion
-        FROM obras
-        ORDER BY id DESC
-        """
-    )
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT id, nombre, descripcion
+            FROM obras
+            ORDER BY id DESC
+            """
+        )
 
-    # Recuperamos el resultado de la consulta.
-    obras = cursor.fetchall()
+        # Recuperamos el resultado de la consulta.
+        obras = cursor.fetchall()
 
-    conexion.close()
+    finally:
+        conexion.close()
     return obras
 
 
 # PRESUPUESTOS
 
-# Encapsula la operación de agregar presupuesto dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_presupuesto(obra_id, partida, monto):
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Insertamos los datos en la base de datos.
-    cursor.execute(
-        """
-        INSERT INTO presupuestos (obra_id, partida, monto)
-        VALUES (?, ?, ?)
-        """,
-        (obra_id, partida, monto)
-    )
+        # Insertamos los datos en la base de datos.
+        cursor.execute(
+            """
+            INSERT INTO presupuestos (obra_id, partida, monto)
+            VALUES (?, ?, ?)
+            """,
+            (obra_id, partida, monto)
+        )
 
-    # Confirmamos los cambios de la transacción.
-    conexion.commit()
-    conexion.close()
+        # Confirmamos los cambios de la transacción.
+        conexion.commit()
+    finally:
+        conexion.close()
 
 
 # Obtenemos presupuestos.
 def obtener_presupuestos():
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT
-            presupuestos.id,
-            obras.nombre,
-            presupuestos.partida,
-            presupuestos.monto
-        FROM presupuestos
-        INNER JOIN obras
-            ON presupuestos.obra_id = obras.id
-        ORDER BY presupuestos.id DESC
-        """
-    )
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT
+                presupuestos.id,
+                obras.nombre,
+                presupuestos.partida,
+                presupuestos.monto
+            FROM presupuestos
+            INNER JOIN obras
+                ON presupuestos.obra_id = obras.id
+            ORDER BY presupuestos.id DESC
+            """
+        )
 
-    # Recuperamos el resultado de la consulta.
-    presupuestos = cursor.fetchall()
+        # Recuperamos el resultado de la consulta.
+        presupuestos = cursor.fetchall()
 
-    conexion.close()
+    finally:
+        conexion.close()
     return presupuestos
 
 
 # Obtenemos total presupuesto obra.
 def obtener_total_presupuesto_obra(obra_id):
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT COALESCE(SUM(monto), 0)
-        FROM presupuestos
-        WHERE obra_id = ?
-        """,
-        (obra_id,)
-    )
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(monto), 0)
+            FROM presupuestos
+            WHERE obra_id = ?
+            """,
+            (obra_id,)
+        )
 
-    total = cursor.fetchone()[0]
+        total = cursor.fetchone()[0]
 
-    conexion.close()
+    finally:
+        conexion.close()
     return total
 
 
 # GASTOS
 
-# Encapsula la operación de agregar gasto dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_gasto(obra_id, partida, concepto, monto, fecha):
+    from .validaciones import numero
+    monto = numero(monto, "Monto", positivo=True)
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Insertamos los datos en la base de datos.
-    cursor.execute(
-        """
-        INSERT INTO gastos (
-            obra_id,
-            partida,
-            concepto,
-            monto,
-            fecha
+        # Insertamos los datos en la base de datos.
+        cursor.execute(
+            """
+            INSERT INTO gastos (
+                obra_id,
+                partida,
+                concepto,
+                monto,
+                fecha
+            )
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                obra_id,
+                partida,
+                concepto,
+                monto,
+                fecha
+            )
         )
-        VALUES (?, ?, ?, ?, ?)
-        """,
-        (
-            obra_id,
-            partida,
-            concepto,
-            monto,
-            fecha
-        )
-    )
 
-    # Confirmamos los cambios de la transacción.
-    conexion.commit()
-    conexion.close()
+        # Confirmamos los cambios de la transacción.
+        conexion.commit()
+    finally:
+        conexion.close()
 
 
 # Obtenemos gastos.
 def obtener_gastos():
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT
-            gastos.id,
-            obras.nombre,
-            gastos.partida,
-            gastos.concepto,
-            gastos.monto,
-            gastos.fecha
-        FROM gastos
-        INNER JOIN obras
-            ON gastos.obra_id = obras.id
-        ORDER BY gastos.id DESC
-        """
-    )
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT
+                gastos.id,
+                obras.nombre,
+                gastos.partida,
+                gastos.concepto,
+                gastos.monto,
+                gastos.fecha,
+                gastos.obra_id
+            FROM gastos
+            INNER JOIN obras
+                ON gastos.obra_id = obras.id
+            ORDER BY gastos.id DESC
+            """
+        )
 
-    # Recuperamos el resultado de la consulta.
-    gastos = cursor.fetchall()
+        # Recuperamos el resultado de la consulta.
+        gastos = cursor.fetchall()
 
-    conexion.close()
+    finally:
+        conexion.close()
     return gastos
 
 
 # Obtenemos total gastos obra.
 def obtener_total_gastos_obra(obra_id):
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT COALESCE(SUM(monto), 0)
-        FROM gastos
-        WHERE obra_id = ?
-        """,
-        (obra_id,)
-    )
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(monto), 0)
+            FROM gastos
+            WHERE obra_id = ?
+            """,
+            (obra_id,)
+        )
 
-    total = cursor.fetchone()[0]
+        total = cursor.fetchone()[0]
 
-    conexion.close()
+    finally:
+        conexion.close()
     return total
 
 
 # COMPARACIÓN DE COSTOS
 
-# Recupera resumen costos para que el módulo que llama pueda utilizar el resultado.
 def obtener_resumen_costos():
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute("""
-        SELECT
-            obras.id,
-            obras.nombre,
+        # Consultamos los registros requeridos.
+        cursor.execute("""
+            SELECT
+                obras.id,
+                obras.nombre,
 
-            COALESCE(
-                (
-                    SELECT SUM(p.monto)
-                    FROM presupuestos p
-                    WHERE p.obra_id = obras.id
-                ),
-                0
-            ) AS presupuesto,
+                COALESCE(
+                    (
+                        SELECT SUM(p.monto)
+                        FROM presupuestos p
+                        WHERE p.obra_id = obras.id
+                    ),
+                    0
+                ) AS presupuesto,
 
-            COALESCE(
-                (
-                    SELECT SUM(g.monto)
-                    FROM gastos g
-                    WHERE g.obra_id = obras.id
-                ),
-                0
-            ) AS gastos
+                COALESCE(
+                    (
+                        SELECT SUM(g.monto)
+                        FROM gastos g
+                        WHERE g.obra_id = obras.id
+                    ),
+                    0
+                ) AS gastos
 
-        FROM obras
+            FROM obras
 
-        ORDER BY obras.id DESC
-    """)
+            ORDER BY obras.id DESC
+        """)
 
-    # Recuperamos el resultado de la consulta.
-    datos = cursor.fetchall()
+        # Recuperamos el resultado de la consulta.
+        datos = cursor.fetchall()
 
-    conexion.close()
+    finally:
+        conexion.close()
     return datos
 
 # Obtenemos resumen partidas obra.
 def obtener_resumen_partidas_obra(obra_id):
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Consultamos los registros requeridos.
-    cursor.execute(
-        """
-        SELECT
-            partidas.partida,
+        # Consultamos los registros requeridos.
+        cursor.execute(
+            """
+            SELECT
+                partidas.partida,
 
-            COALESCE(
-                (
-                    SELECT SUM(p.monto)
-                    FROM presupuestos p
-                    WHERE p.obra_id = ?
-                    AND p.partida = partidas.partida
-                ),
-                0
-            ) AS presupuesto,
+                COALESCE(
+                    (
+                        SELECT SUM(p.monto)
+                        FROM presupuestos p
+                        WHERE p.obra_id = ?
+                        AND p.partida = partidas.partida
+                    ),
+                    0
+                ) AS presupuesto,
 
-            COALESCE(
-                (
-                    SELECT SUM(g.monto)
-                    FROM gastos g
-                    WHERE g.obra_id = ?
-                    AND g.partida = partidas.partida
-                ),
-                0
-            ) AS gastos
+                COALESCE(
+                    (
+                        SELECT SUM(g.monto)
+                        FROM gastos g
+                        WHERE g.obra_id = ?
+                        AND g.partida = partidas.partida
+                    ),
+                    0
+                ) AS gastos
 
-        FROM (
-            SELECT partida
-            FROM presupuestos
-            WHERE obra_id = ?
+            FROM (
+                SELECT partida
+                FROM presupuestos
+                WHERE obra_id = ?
 
-            UNION
+                UNION
 
-            SELECT partida
-            FROM gastos
-            WHERE obra_id = ?
-        ) AS partidas
+                SELECT partida
+                FROM gastos
+                WHERE obra_id = ?
+            ) AS partidas
 
-        ORDER BY partidas.partida
-        """,
-        (
-            obra_id,
-            obra_id,
-            obra_id,
-            obra_id
+            ORDER BY partidas.partida
+            """,
+            (
+                obra_id,
+                obra_id,
+                obra_id,
+                obra_id
+            )
         )
-    )
 
-    # Recuperamos el resultado de la consulta.
-    datos = cursor.fetchall()
+        # Recuperamos el resultado de la consulta.
+        datos = cursor.fetchall()
 
-    conexion.close()
+    finally:
+        conexion.close()
     return datos
 
 # Actualizamos gasto.
@@ -861,34 +888,40 @@ def actualizar_gasto(
     monto,
     fecha
 ):
+    from .validaciones import numero
+    monto = numero(monto, "Monto", positivo=True)
     conexion = obtener_conexion()
-    cursor = conexion.cursor()
+    try:
+        cursor = conexion.cursor()
 
-    # Actualizamos los registros correspondientes.
-    cursor.execute(
-        """
-        UPDATE gastos
-        SET
-            obra_id = ?,
-            partida = ?,
-            concepto = ?,
-            monto = ?,
-            fecha = ?
-        WHERE id = ?
-        """,
-        (
-            obra_id,
-            partida,
-            concepto,
-            monto,
-            fecha,
-            gasto_id
+        # Actualizamos los registros correspondientes.
+        cursor.execute(
+            """
+            UPDATE gastos
+            SET
+                obra_id = ?,
+                partida = ?,
+                concepto = ?,
+                monto = ?,
+                fecha = ?
+            WHERE id = ?
+            """,
+            (
+                obra_id,
+                partida,
+                concepto,
+                monto,
+                fecha,
+                gasto_id
+            )
         )
-    )
 
-    # Confirmamos los cambios de la transacción.
-    conexion.commit()
-    conexion.close()
+        # Confirmamos los cambios de la transacción.
+        conexion.commit()
+        # No informar un guardado si ya no existe el registro.
+        return cursor.rowcount == 1
+    finally:
+        conexion.close()
 
 
 # ==========================================================
@@ -965,7 +998,6 @@ def agregar_recurso(codigo, nombre, categoria, unidad, precio_unitario):
         conexion.close()
 
 
-# Recupera recursos para que el módulo que llama pueda utilizar el resultado.
 def obtener_recursos():
     """
     Consulta todos los recursos registrados, incluyendo
@@ -1030,14 +1062,12 @@ def actualizar_recurso(
         cursor.execute("""
             UPDATE recursos
             SET
-                codigo = ?,
                 nombre = ?,
                 categoria = ?,
                 unidad = ?,
                 precio_unitario = ?
             WHERE id = ?
         """, (
-            codigo.strip(),
             nombre.strip(),
             categoria,
             unidad.strip(),
@@ -1060,7 +1090,6 @@ def actualizar_recurso(
         conexion.close()
 
 
-# Encapsula la operación de desactivar recurso dentro de database para separar esta responsabilidad del resto del flujo.
 def desactivar_recurso(recurso_id):
     """
     Cambia el estado de un recurso de activo a inactivo.
@@ -1094,7 +1123,6 @@ def desactivar_recurso(recurso_id):
         conexion.close()
 
 
-# Encapsula la operación de activar recurso dentro de database para separar esta responsabilidad del resto del flujo.
 def activar_recurso(recurso_id):
     """
     Permite volver a habilitar un recurso desactivado
@@ -1124,56 +1152,10 @@ def activar_recurso(recurso_id):
         conexion.close()
 
 
-# Encapsula la operación de buscar recursos dentro de database para separar esta responsabilidad del resto del flujo.
 def buscar_recursos(texto):
-    """
-    Busca recursos utilizando su código, nombre o categoría.
-
-    Permite encontrar coincidencias parciales sin necesidad
-    de escribir el nombre completo del recurso.
-    """
-
-    # Abrimos la conexión con la base de datos.
-    conexion = obtener_conexion()
-    cursor = conexion.cursor()
-
-    # strip elimina espacios innecesarios al inicio y al final.
-    # El símbolo % permite buscar coincidencias parciales.
-    # Por ejemplo, buscar "cem" puede encontrar "Cemento".
-
-    busqueda = f"%{texto.strip()}%"
-
-    # Controlamos las excepciones que puedan producirse durante la operación.
-    try:
-        # LIKE compara el texto ingresado con los datos
-        # almacenados en los campos seleccionados.
-        # OR permite encontrar coincidencias en cualquiera
-        # de los tres campos consultados.
-
-        cursor.execute("""
-            SELECT
-                id,
-                codigo,
-                nombre,
-                categoria,
-                unidad,
-                precio_unitario,
-                activo
-            FROM recursos
-            WHERE codigo LIKE ?
-               OR nombre LIKE ?
-               OR categoria LIKE ?
-            ORDER BY nombre ASC
-        """, (
-            busqueda,
-            busqueda,
-            busqueda
-        ))
-
-        return cursor.fetchall()
-
-    finally:
-        conexion.close()
+    """Busca el catálogo por código, nombre, categoría o unidad."""
+    from .presentacion import coincide_busqueda
+    return [r for r in obtener_recursos() if coincide_busqueda(texto, *r[1:5])]
 
 # ==========================================================
 # MAESTRO DE PARTIDAS
@@ -1239,7 +1221,6 @@ def agregar_partida(codigo, nombre, descripcion, unidad):
         conexion.close()
 
 
-# Recupera partidas para que el módulo que llama pueda utilizar el resultado.
 def obtener_partidas():
     """
     Consulta todas las partidas registradas,
@@ -1273,7 +1254,6 @@ def obtener_partidas():
         conexion.close()
 
 
-# Encapsula la operación de actualizar partida dentro de database para separar esta responsabilidad del resto del flujo.
 def actualizar_partida(
     partida_id,
     codigo,
@@ -1298,13 +1278,11 @@ def actualizar_partida(
         cursor.execute("""
             UPDATE partidas
             SET
-                codigo = ?,
                 nombre = ?,
                 descripcion = ?,
                 unidad = ?
             WHERE id = ?
         """, (
-            codigo.strip().upper(),
             nombre.strip(),
             descripcion.strip(),
             unidad.strip(),
@@ -1326,7 +1304,6 @@ def actualizar_partida(
         conexion.close()
 
 
-# Encapsula la operación de desactivar partida dentro de database para separar esta responsabilidad del resto del flujo.
 def desactivar_partida(partida_id):
     """
     Deshabilita una partida sin eliminarla
@@ -1357,7 +1334,6 @@ def desactivar_partida(partida_id):
         conexion.close()
 
 
-# Encapsula la operación de activar partida dentro de database para separar esta responsabilidad del resto del flujo.
 def activar_partida(partida_id):
     """
     Reactiva una partida previamente deshabilitada,
@@ -1386,49 +1362,10 @@ def activar_partida(partida_id):
         conexion.close()
 
 
-# Encapsula la operación de buscar partidas dentro de database para separar esta responsabilidad del resto del flujo.
 def buscar_partidas(texto):
-    """
-    Busca partidas mediante su código, nombre
-    o descripción.
-    """
-
-    # Abrimos la conexión con la base de datos.
-    conexion = obtener_conexion()
-    cursor = conexion.cursor()
-
-    # El símbolo % permite encontrar coincidencias
-    # parciales sin escribir el nombre completo.
-    busqueda = f"%{texto.strip()}%"
-
-    # Controlamos las excepciones que puedan producirse durante la operación.
-    try:
-        # LIKE permite comparar el texto ingresado.
-        # OR busca coincidencias en cualquiera de
-        # los tres campos definidos.
-        cursor.execute("""
-            SELECT
-                id,
-                codigo,
-                nombre,
-                descripcion,
-                unidad,
-                activo
-            FROM partidas
-            WHERE codigo LIKE ?
-               OR nombre LIKE ?
-               OR descripcion LIKE ?
-            ORDER BY nombre ASC
-        """, (
-            busqueda,
-            busqueda,
-            busqueda
-        ))
-
-        return cursor.fetchall()
-
-    finally:
-        conexion.close()
+    """Busca por código, nombre, descripción o unidad, sin comodines."""
+    from .presentacion import coincide_busqueda
+    return [p for p in obtener_partidas() if coincide_busqueda(texto, *p[1:5])]
 
 # ==========================================================
 # ANÁLISIS DE PRECIOS UNITARIOS (APU)
@@ -1485,7 +1422,6 @@ def obtener_partidas_activas():
         conexion.close()
 
 
-# Recupera recursos activos para que el módulo que llama pueda utilizar el resultado.
 def obtener_recursos_activos():
     """
     Consulta los recursos activos que pueden incorporarse
@@ -1527,7 +1463,6 @@ def obtener_recursos_activos():
 
         conexion.close()
 
-# Encapsula la operación de agregar recurso apu dentro de database para separar esta responsabilidad del resto del flujo.
 def agregar_recurso_apu(partida_id, recurso_id, cantidad):
     """
     Asocia un recurso activo a una partida activa,
@@ -1613,7 +1548,6 @@ def agregar_recurso_apu(partida_id, recurso_id, cantidad):
 
         conexion.close()
 
-# Encapsula la operación de actualizar cantidad apu dentro de database para separar esta responsabilidad del resto del flujo.
 def actualizar_cantidad_apu(detalle_id, cantidad):
     """
     Modifica la cantidad de un recurso que ya se
@@ -1692,7 +1626,6 @@ def actualizar_cantidad_apu(detalle_id, cantidad):
 
         conexion.close()
 
-# Encapsula la operación de eliminar recurso apu dentro de database para separar esta responsabilidad del resto del flujo.
 def eliminar_recurso_apu(detalle_id):
     """
     Elimina la asociación entre un recurso y una partida,
@@ -1739,7 +1672,6 @@ def eliminar_recurso_apu(detalle_id):
 
         conexion.close()
 
-# Recupera detalle apu para que el módulo que llama pueda utilizar el resultado.
 def obtener_detalle_apu(partida_id):
     """
     Consulta todos los recursos asociados a una partida,
@@ -1798,7 +1730,6 @@ def obtener_detalle_apu(partida_id):
 
         conexion.close()
 
-# Recupera total apu para que el módulo que llama pueda utilizar el resultado.
 def obtener_total_apu(partida_id):
     """
     Calcula el costo unitario directo de una partida
@@ -1944,7 +1875,7 @@ def obtener_partidas_presupuestables():
 # REGISTRO DE PRESUPUESTOS MEDIANTE APU
 # ======================================================
 
-def agregar_presupuesto_apu(obra_id, partida_id, cantidad):
+def agregar_presupuesto_apu(obra_id, partida_id, cantidad, precio_unitario_esperado=None):
 
     # Convierte la cantidad recibida en un número decimal.
     # Esto permite presupuestar cantidades enteras
@@ -2064,6 +1995,16 @@ def agregar_presupuesto_apu(obra_id, partida_id, cantidad):
             # Revertimos los cambios de la transacción.
             conexion.rollback()
             return False
+
+        # Compara el valor confirmado con el vigente dentro de la
+        # misma transacción, antes de insertar el precio histórico.
+        if precio_unitario_esperado is not None:
+            from .validaciones import numero, ErrorValidacion
+            esperado = numero(precio_unitario_esperado, "Costo confirmado", maximo=10**24)
+            if precio_unitario != esperado:
+                raise ErrorValidacion(
+                    "El costo del APU cambió. Revise el nuevo importe y confirme nuevamente."
+                )
 
         # Calcula automáticamente el monto total
         # de la partida presupuestada.
@@ -2273,3 +2214,14 @@ def obtener_total_presupuesto_obra(obra_id):
         # incluso si ocurre un error.
 
         conexion.close()
+
+def obtener_panel_inicio():
+    """Indicadores y obras recientes desde una sola instantánea de datos."""
+    with obtener_conexion() as c:
+        c.execute("BEGIN")
+        obras=c.execute("SELECT COUNT(*) FROM obras").fetchone()[0]
+        pendiente=c.execute("SELECT COUNT(*) FROM cotizaciones WHERE estado IN ('En elaboración','Emitido')").fetchone()[0]
+        total=c.execute("SELECT COALESCE(SUM(monto),0) FROM presupuestos").fetchone()[0]
+        estados=c.execute("SELECT estado,COUNT(*) FROM cotizaciones GROUP BY estado").fetchall()
+        return {"obras":obras,"cotizaciones_pendientes":pendiente,"monto_presupuestado":total,
+                "estados":estados}

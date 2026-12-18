@@ -20,6 +20,7 @@ def crear_tablas_cotizaciones():
 
     # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
+        conexion.execute("BEGIN IMMEDIATE")
 
         # Creamos la estructura de almacenamiento si corresponde.
         conexion.execute("""
@@ -587,27 +588,32 @@ def obtener_cotizaciones():
 
     # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
+        return _consultar_cotizaciones(conexion)
 
-        return conexion.execute("""
-            SELECT
-                id,
-                cliente,
-                proyecto,
-                fecha,
-                vigencia,
-                gastos_generales,
-                utilidad,
-                iva,
-                estado,
-                rut_cliente,
-                direccion_cliente,
-                telefono_cliente,
-                correo_cliente,
-                consideraciones,
-                obra_id
-            FROM cotizaciones
-            ORDER BY id DESC
-        """).fetchall()
+
+def _consultar_cotizaciones(conexion, cotizacion_id=None):
+    return conexion.execute("""
+        SELECT
+            id,
+            cliente,
+            proyecto,
+            fecha,
+            vigencia,
+            gastos_generales,
+            utilidad,
+            iva,
+            estado,
+            rut_cliente,
+            direccion_cliente,
+            telefono_cliente,
+            correo_cliente,
+            consideraciones,
+            obra_id
+        FROM cotizaciones
+        WHERE (? IS NULL OR id = ?)
+        ORDER BY id DESC
+    """, (cotizacion_id, cotizacion_id)).fetchall()
+
 
 # ==========================================================
 # CONSULTAR PARTIDAS DE UNA COTIZACIÓN
@@ -621,21 +627,24 @@ def obtener_detalle_cotizacion(cotizacion_id):
 
     # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
+        return _consultar_detalle_cotizacion(conexion, cotizacion_id)
 
-        return conexion.execute("""
-            SELECT
-                id,
-                partida_id,
-                codigo,
-                nombre,
-                unidad,
-                cantidad,
-                precio_unitario,
-                cantidad * precio_unitario AS subtotal
-            FROM cotizacion_detalle
-            WHERE cotizacion_id = ?
-            ORDER BY id
-        """, (cotizacion_id,)).fetchall()
+
+def _consultar_detalle_cotizacion(conexion, cotizacion_id):
+    return conexion.execute("""
+        SELECT
+            id,
+            partida_id,
+            codigo,
+            nombre,
+            unidad,
+            cantidad,
+            precio_unitario,
+            cantidad * precio_unitario AS subtotal
+        FROM cotizacion_detalle
+        WHERE cotizacion_id = ?
+        ORDER BY id
+    """, (cotizacion_id,)).fetchall()
 
 
 # ==========================================================
@@ -653,46 +662,63 @@ def obtener_totales_cotizacion(cotizacion_id):
 
     # Utilizamos la conexión a la base de datos dentro de un bloque de contexto.
     with obtener_conexion() as conexion:
+        return _consultar_totales_cotizacion(conexion, cotizacion_id)
 
-        # Recuperamos el resultado de la consulta.
-        datos = conexion.execute("""
-            SELECT
-                c.gastos_generales,
-                c.utilidad,
-                c.iva,
-                COALESCE(
-                    SUM(d.cantidad * d.precio_unitario), 0
-                )
-            FROM cotizaciones c
-            LEFT JOIN cotizacion_detalle d
-                ON d.cotizacion_id = c.id
-            WHERE c.id = ?
-            GROUP BY c.id
-        """, (cotizacion_id,)).fetchone()
 
-        # Comprobamos la condición requerida antes de continuar.
-        if datos is None:
+def _consultar_totales_cotizacion(conexion, cotizacion_id):
+    # Recuperamos el resultado de la consulta.
+    datos = conexion.execute("""
+        SELECT
+            c.gastos_generales,
+            c.utilidad,
+            c.iva,
+            COALESCE(
+                SUM(d.cantidad * d.precio_unitario), 0
+            )
+        FROM cotizaciones c
+        LEFT JOIN cotizacion_detalle d
+            ON d.cotizacion_id = c.id
+        WHERE c.id = ?
+        GROUP BY c.id
+    """, (cotizacion_id,)).fetchone()
+
+    # Comprobamos la condición requerida antes de continuar.
+    if datos is None:
+        raise ValueError("La cotización no existe.")
+
+    porcentaje_gg, porcentaje_utilidad, porcentaje_iva, directo = datos
+
+    gastos_generales = directo * porcentaje_gg / 100
+
+    utilidad = directo * porcentaje_utilidad / 100
+
+    neto = directo + gastos_generales + utilidad
+
+    iva = neto * porcentaje_iva / 100
+
+    total = neto + iva
+
+    return {
+        "costo_directo": round(directo, 2),
+        "gastos_generales": round(gastos_generales, 2),
+        "utilidad": round(utilidad, 2),
+        "neto": round(neto, 2),
+        "iva": round(iva, 2),
+        "total": round(total, 2)
+    }
+
+
+def obtener_cotizacion_completa(cotizacion_id):
+    """Obtiene encabezado, detalle y totales de la misma lectura SQLite."""
+    with obtener_conexion() as conexion:
+        conexion.execute("BEGIN")
+        encabezados = _consultar_cotizaciones(conexion, cotizacion_id)
+        if not encabezados:
             raise ValueError("La cotización no existe.")
-
-        porcentaje_gg, porcentaje_utilidad, porcentaje_iva, directo = datos
-
-        gastos_generales = directo * porcentaje_gg / 100
-
-        utilidad = directo * porcentaje_utilidad / 100
-
-        neto = directo + gastos_generales + utilidad
-
-        iva = neto * porcentaje_iva / 100
-
-        total = neto + iva
-
         return {
-            "costo_directo": round(directo, 2),
-            "gastos_generales": round(gastos_generales, 2),
-            "utilidad": round(utilidad, 2),
-            "neto": round(neto, 2),
-            "iva": round(iva, 2),
-            "total": round(total, 2)
+            "cotizacion": encabezados[0],
+            "detalles": _consultar_detalle_cotizacion(conexion, cotizacion_id),
+            "totales": _consultar_totales_cotizacion(conexion, cotizacion_id),
         }
 
 

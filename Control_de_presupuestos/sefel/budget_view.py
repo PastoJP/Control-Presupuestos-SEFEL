@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from .presentacion import error_consulta, restaurar_seleccion, numero_entrada
 
 # Permite controlar los errores relacionados
 # con las consultas y registros de SQLite.
@@ -34,7 +35,6 @@ from .cliente_api import (
 )
 
 # Vista o componente BudgetView del sistema.
-# Agrupa el estado y las operaciones de BudgetView dentro del módulo budget_view.
 class BudgetView:
 
     # Inicializamos los atributos y la configuración de la instancia.
@@ -54,15 +54,13 @@ class BudgetView:
         self.limpiar()
         self.crear_interfaz()
         from .sincronizacion import iniciar
-        iniciar(self, lambda: self.cargar_presupuestos())
+        iniciar(self, self.actualizar_catalogos)
 
-    # Encapsula la operación de limpiar dentro de budget_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
     # Creamos interfaz.
-    # Construye o inicializa interfaz; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
@@ -111,7 +109,6 @@ class BudgetView:
         self.crear_contenido(cuerpo)
 
     # Creamos barra superior.
-    # Construye o inicializa barra superior; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -145,7 +142,6 @@ class BudgetView:
         )
 
     # Creamos menu.
-    # Construye o inicializa menu; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -263,7 +259,6 @@ class BudgetView:
         )
 
     # Creamos contenido.
-    # Construye o inicializa contenido; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -435,7 +430,7 @@ class BudgetView:
 
         tk.Label(
             panel,
-            text="Cantidad",
+            text="Cantidad *",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO,
             font=FUENTE_NORMAL_NEGRITA
@@ -456,6 +451,8 @@ class BudgetView:
             width=12
         )
 
+        from .interfaz_profesional import validar_en_campo
+        validar_en_campo(self.entrada_cantidad,lambda v:numero_entrada(v,"Cantidad",positivo=True))
         self.entrada_cantidad.grid(
             row=2,
             column=2,
@@ -685,23 +682,8 @@ class BudgetView:
         # Utilizamos una lista independiente porque
         # Gerencia no tiene acceso al formulario de registro.
 
-        self.obras_filtro = obtener_obras()
-
-        # La primera opción permite visualizar todos
-        # los presupuestos sin aplicar ningún filtro.
-
-        opciones = ["Todas las obras"]
-
-        opciones.extend(
-            f"{obra[0]} - {obra[1]}"
-            for obra in self.obras_filtro
-        )
-
-        self.combo_filtro_obra["values"] = opciones
-
-        # Selecciona inicialmente todas las obras.
-
-        self.combo_filtro_obra.current(0)
+        self.obras_filtro = []
+        self.cargar_filtro_obras()
 
         # Actualiza la tabla automáticamente cada vez
         # que el usuario selecciona una opción diferente.
@@ -915,83 +897,65 @@ class BudgetView:
     # CARGA DE OBRAS DISPONIBLES
     # ==================================================
 
+    @staticmethod
+    def conservar_selector(combo, anteriores, nuevos, formato):
+        """Conserva el identificador seleccionado aunque cambie el nombre."""
+        indice = combo.current()
+        elegido = anteriores[indice][0] if 0 <= indice < len(anteriores) else None
+        combo["values"] = [formato(fila) for fila in nuevos]
+        nuevo_indice = next((i for i, fila in enumerate(nuevos)
+                             if fila[0] == elegido), -1)
+        if nuevo_indice >= 0:
+            combo.current(nuevo_indice)
+        else:
+            combo.set("")
+
     def cargar_obras(self):
+        try:
+            obras = obtener_obras()
+        except sqlite3.Error as error:
+            return error_consulta(self, "Obras", error)
+        self.conservar_selector(self.combo_obra, self.obras, obras,
+                                 lambda o: f"{o[0]} - {o[1]}")
+        self.obras = obras
+        return True
 
-        # Recupera las obras registradas en SQLite.
-        # Conservamos los registros completos para obtener
-        # posteriormente el identificador de la obra.
-
-        self.obras = obtener_obras()
-
-        # Genera los textos que aparecerán en el selector.
-        # Incluimos el identificador para distinguir obras
-        # que eventualmente tengan el mismo nombre.
-
-        nombres = [
-            f"{obra[0]} - {obra[1]}"
-            for obra in self.obras
-        ]
-
-        # Asigna las obras disponibles al Combobox.
-
-        self.combo_obra["values"] = nombres
-
-        # Deja el selector vacío para que el administrador
-        # seleccione conscientemente la obra correspondiente.
-        # Esto evita registrar presupuestos en una obra
-        # seleccionada automáticamente por el sistema.
-
-        self.combo_obra.set("")
-
-    # ==================================================
-    # CARGA DE PARTIDAS PRESUPUESTABLES
-    # ==================================================
+    def cargar_filtro_obras(self):
+        indice = self.combo_filtro_obra.current()
+        elegido = self.obras_filtro[indice-1][0] if 0 < indice <= len(self.obras_filtro) else None
+        try:
+            obras = obtener_obras()
+        except sqlite3.Error as error:
+            if not self.obras_filtro:
+                self.combo_filtro_obra["values"] = ["Todas las obras"]
+                self.combo_filtro_obra.current(0)
+            return error_consulta(self, "Obras", error)
+        self.obras_filtro = obras
+        self.combo_filtro_obra["values"] = ["Todas las obras"] + [
+            f"{o[0]} - {o[1]}" for o in obras]
+        self.combo_filtro_obra.current(next((i+1 for i, o in enumerate(obras)
+                                             if o[0] == elegido), 0))
+        return True
 
     def cargar_partidas(self):
+        try:
+            partidas = obtener_partidas_presupuestables()
+        except sqlite3.Error as error:
+            return error_consulta(self, "Partidas", error)
+        self.conservar_selector(self.combo_partida, self.partidas, partidas,
+                                 lambda p: f"{p[1]} - {p[2]}")
+        self.partidas = partidas
+        self.calcular_monto()
+        return True
 
-        # Recupera las partidas activas que contienen
-        # un análisis de precios unitarios válido.
-        #
-        # La función de base de datos excluye partidas
-        # sin APU y aquellas con recursos inactivos.
-
-        self.partidas = obtener_partidas_presupuestables()
-
-        # Construye los textos visibles en el selector
-        # utilizando el código y nombre de cada partida.
-        #
-        # Ejemplo: PAR-002 - Hormigonado.
-
-        nombres = [
-            f"{partida[1]} - {partida[2]}"
-            for partida in self.partidas
-        ]
-
-        # Incorpora las partidas disponibles al Combobox.
-
-        self.combo_partida["values"] = nombres
-
-        # Evita seleccionar automáticamente una partida
-        # para reducir posibles errores de registro.
-
-        self.combo_partida.set("")
-
-        # Si no existen partidas presupuestables,
-        # informa al usuario mediante la etiqueta de precio.
-        # Esto permite distinguir un catálogo vacío
-        # de un selector que todavía no se ha utilizado.
-
-        if not self.partidas:
-
-            self.etiqueta_precio.config(
-                text="No hay partidas con APU válido"
-            )
-
-        else:
-
-            self.etiqueta_precio.config(
-                text="Costo unitario: $ 0,00"
-            )
+    def actualizar_catalogos(self):
+        # Los selectores también reciben obras/APU creados desde otros equipos.
+        if not self.cargar_filtro_obras():
+            return False
+        if self.rol == "administrador":
+            if not self.cargar_obras() or not self.cargar_partidas():
+                return False
+        return self.cargar_presupuestos()
 
     # ==================================================
     # FORMATO MONETARIO
@@ -1311,7 +1275,8 @@ class BudgetView:
             resultado = agregar_presupuesto_apu(
                 obra_id,
                 partida_id,
-                cantidad
+                cantidad,
+                precio_unitario_esperado=precio_unitario
             )
 
         except sqlite3.Error as error:
@@ -1321,7 +1286,10 @@ class BudgetView:
                 "Error de base de datos",
                 f"No se pudo registrar el presupuesto.\n\n{error}"
             )
-
+            # Solo recarga ante un rechazo de datos; una caída de red no
+            # debe disparar otra petición y otro aviso inmediatamente.
+            if getattr(error, "estado", None) == 400:
+                self.cargar_partidas()
             return
 
         # Si la base de datos rechaza el registro,
@@ -1355,6 +1323,7 @@ class BudgetView:
         # de completar correctamente el registro.
 
         self.combo_obra.set("")
+        self.combo_partida.set("")
         self.entrada_cantidad.delete(0, tk.END)
 
         # Recarga las partidas para obtener sus costos
@@ -1414,15 +1383,9 @@ class BudgetView:
             )
 
         except sqlite3.Error as error:
+            return error_consulta(self, "Presupuestos", error)
 
-            # Informamos al usuario del resultado de la operación.
-            messagebox.showerror(
-                "Error de base de datos",
-                f"No se pudieron consultar los presupuestos.\n\n{error}"
-            )
-
-            return
-
+        seleccion = self.tabla.selection()
         # Elimina las filas visibles antes de actualizar
         # la tabla para evitar registros duplicados.
         #
@@ -1541,8 +1504,9 @@ class BudgetView:
                 f"{self.formatear_moneda(total)}"
             )
         )
+        restaurar_seleccion(self.tabla, seleccion)
+        return True
 
-    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Permite acceder al maestro de recursos desde
@@ -1567,7 +1531,6 @@ class BudgetView:
         )
 
     # Abrimos la vista de partidas.
-    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -1588,7 +1551,6 @@ class BudgetView:
         )
 
     # Abrimos la vista de obras.
-    # Abre el módulo de obras conservando la ventana y el contexto de usuario.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -1624,7 +1586,6 @@ class BudgetView:
         )
 
     # Abrimos la vista de gastos.
-    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
@@ -1635,7 +1596,6 @@ class BudgetView:
         )
 
     # Abrimos la vista de comparacion.
-    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
         from .compare_view import CompareView
 
@@ -1693,18 +1653,6 @@ class BudgetView:
         # o Gerencia durante la navegación.
 
         APUView(
-            self.ventana,
-            self.usuario,
-            self.rol
-        )
-
-    # Permite acceder al nuevo módulo de cotizaciones
-    # conservando el usuario y su rol actual.
-    def ir_cotizaciones(self):
-
-        from .cotizaciones_view import CotizacionesView
-
-        CotizacionesView(
             self.ventana,
             self.usuario,
             self.rol

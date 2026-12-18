@@ -432,3 +432,10 @@ La incidencia se solucionó utilizando la dirección 127.0.0.1 y las rutas corre
 **Estado:** Resuelto.
 
 **Impacto:** No afectó el funcionamiento del código ni requirió modificaciones adicionales.
+## Seguimiento posterior a la evaluación — restauración y estabilidad
+
+| Defecto observado | Corrección aplicada | Estado |
+| --- | --- | --- |
+| CP-017: WinError 32 al reemplazar/eliminar restauracion_temporal.db | Cierre determinista de conexiones, temporal único, verificación y reemplazo atómico con copia previa. | Implementada; pendiente repetir CP-017 en Windows 11. |
+| CP-018: título «Sin conexión» persistente | Separación entre sesión inválida y fallo de red; actualización del título y nuevo intento de actualización. | Implementada; pendiente prueba manual. |
+| CP-019 y CP-020: botones del asistente y mensaje de campo vacío | Botones con colores definidos, confirmación de cancelación y mensajes específicos. | Implementada; pendiente prueba visual. |

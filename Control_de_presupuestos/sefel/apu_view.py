@@ -1,5 +1,6 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
+from .presentacion import error_consulta, restaurar_seleccion
 import sqlite3
 import math
 
@@ -50,7 +51,6 @@ from .cliente_api import (
 
 
 # Vista o componente APUView del sistema.
-# Agrupa el estado y las operaciones de APUView dentro del módulo apu_view.
 class APUView:
 
     # ==================================================
@@ -315,7 +315,6 @@ class APUView:
         )
 
     # Abrimos la vista de recursos.
-    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
 
         # Abre el maestro de recursos, donde se pueden
@@ -331,7 +330,6 @@ class APUView:
         )
 
     # Abrimos la vista de partidas.
-    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Abre el maestro de partidas constructivas
@@ -346,7 +344,6 @@ class APUView:
         )
 
     # Abrimos la vista de presupuestos.
-    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
 
         # Abre el módulo de presupuestos manteniendo
@@ -361,7 +358,6 @@ class APUView:
         )
 
     # Abrimos la vista de gastos.
-    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
 
         # Abre el módulo de registro y consulta
@@ -376,7 +372,6 @@ class APUView:
         )
 
     # Abrimos la vista de comparacion.
-    # Abre el módulo de comparacion conservando la ventana y el contexto de usuario.
     def ir_comparacion(self):
 
         # Abre el módulo encargado de comparar
@@ -394,7 +389,6 @@ class APUView:
         )
 
     # Cerramos sesion.
-    # Encapsula la operación de cerrar sesion dentro de apu_view para separar esta responsabilidad del resto del flujo.
     def cerrar_sesion(self):
 
         # Elimina los elementos gráficos del módulo APU
@@ -581,7 +575,6 @@ class APUView:
         )
 
     # Cargamos partidas.
-    # Carga partidas y actualiza los datos utilizados por esta pantalla.
     def cargar_partidas(self):
 
         # Consulta las partidas activas registradas
@@ -592,20 +585,13 @@ class APUView:
             # Obtenemos partidas activas.
             datos = obtener_partidas_activas()
 
-        except sqlite3.Error:
-
-            # Informamos al usuario del resultado de la operación.
-            messagebox.showerror(
-                "Error de base de datos",
-                "No fue posible consultar las partidas."
-            )
-
-            return
+        except sqlite3.Error as error:
+            return error_consulta(self, "APU", error)
 
         # Limpia la información almacenada temporalmente
         # para evitar conservar registros desactualizados.
 
-        seleccion_anterior = self.selector_partidas.get()
+        seleccion_anterior = self.partida_id
         self.partidas.clear()
 
         opciones = []
@@ -642,8 +628,8 @@ class APUView:
 
         if opciones:
 
-            self.selector_partidas.current(opciones.index(seleccion_anterior) if seleccion_anterior in opciones else 0)
-            self.seleccionar_partida()
+            self.selector_partidas.current(next((i for i, p in enumerate(datos) if p[0] == seleccion_anterior), 0))
+            return self.seleccionar_partida()
 
         else:
 
@@ -657,10 +643,9 @@ class APUView:
                 text="No existen partidas activas."
             )
 
-            self.cargar_detalle()
+            return self.cargar_detalle()
 
     # Seleccionamos partida.
-    # Encapsula la operación de seleccionar partida dentro de apu_view para separar esta responsabilidad del resto del flujo.
     def seleccionar_partida(self, event=None):
 
         # Recupera el texto seleccionado por el usuario
@@ -684,7 +669,7 @@ class APUView:
                 text="Unidad de partida: -"
             )
 
-            self.cargar_detalle()
+            return self.cargar_detalle()
 
             return
 
@@ -705,7 +690,7 @@ class APUView:
         # Actualiza la tabla de recursos y el costo
         # unitario correspondiente a la partida.
 
-        self.cargar_detalle()
+        return self.cargar_detalle()
 
     # ==================================================
     # TABLA DE RECURSOS ASOCIADOS
@@ -921,70 +906,24 @@ class APUView:
 
     def cargar_detalle(self):
 
-        # Limpia las filas visibles de la tabla.
-        # Esto evita mostrar recursos pertenecientes
-        # a una partida seleccionada anteriormente.
-        #
-        # No elimina registros de SQLite.
-
-        for registro in self.tabla.get_children():
-            self.tabla.delete(registro)
-
-        self.detalles.clear()
-
-        # Restablece los indicadores antes de consultar
-        # los datos de la partida seleccionada.
-
-        self.etiqueta_total_recursos.config(
-            text="Recursos asociados: 0"
-        )
-
-        self.etiqueta_advertencia.config(text="")
-
-        self.etiqueta_costo.config(
-            text=self.formatear_moneda(0)
-        )
-
-        # Si no existe una partida seleccionada,
-        # mantiene la tabla vacía y finaliza el método.
-
-        if self.partida_id is None:
-            return
-
-        # Controlamos las excepciones que puedan producirse durante la operación.
+        # El detalle y su total derivan del mismo resultado. Conserva los
+        # datos en una caída de red si la selección no cambió.
+        seleccion = self.tabla.selection() if getattr(self, "detalle_partida_id", None) == self.partida_id else ()
         try:
-
-            # Consulta los recursos asociados utilizando
-            # el identificador real de la partida.
-
-            datos = obtener_detalle_apu(
-                self.partida_id
-            )
-
-            # Recupera el costo unitario calculado
-            # mediante las funciones de base de datos.
-
-            total = obtener_total_apu(
-                self.partida_id
-            )
-
-        except sqlite3.Error:
-
-            # Informa cuando ocurre un problema durante
-            # la consulta, evitando mostrar un costo
-            # igual a cero como si fuera un resultado válido.
-
-            self.etiqueta_costo.config(
-                text="No disponible"
-            )
-
-            # Informamos al usuario del resultado de la operación.
-            messagebox.showerror(
-                "Error de base de datos",
-                "No fue posible consultar el detalle del APU."
-            )
-
-            return
+            datos = obtener_detalle_apu(self.partida_id) if self.partida_id is not None else []
+        except sqlite3.Error as error:
+            if getattr(self, "detalle_partida_id", None) != self.partida_id:
+                self.tabla.delete(*self.tabla.get_children())
+                self.detalles.clear()
+                self.etiqueta_total_recursos.config(text="Recursos asociados: no disponible")
+                self.etiqueta_advertencia.config(text="")
+                self.etiqueta_costo.config(text="No disponible")
+            return error_consulta(self, "APU", error)
+        self.tabla.delete(*self.tabla.get_children())
+        self.detalles.clear()
+        self.detalle_partida_id = self.partida_id
+        self.etiqueta_advertencia.config(text="")
+        total = sum(fila[8] for fila in datos)
 
         # Contador utilizado para identificar recursos
         # que fueron desactivados desde el catálogo.
@@ -1069,6 +1008,8 @@ class APUView:
         self.etiqueta_costo.config(
             text=self.formatear_moneda(total)
         )
+        restaurar_seleccion(self.tabla, seleccion)
+        return True
 
     # ==================================================
     # BOTONES DE ADMINISTRACIÓN

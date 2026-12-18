@@ -62,6 +62,10 @@ def moneda(valor):
 # GENERACIÓN DE COTIZACIONES PDF
 # ==========================================================
 
+from .archivo_pdf import pdf_seguro
+
+
+@pdf_seguro
 def generar_pdf_cotizacion(
     ruta,
     cotizacion,

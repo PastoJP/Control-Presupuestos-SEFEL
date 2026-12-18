@@ -1,5 +1,7 @@
 import tkinter as tk
 from tkinter import ttk
+from .presentacion import moneda_cl, coincide_busqueda, error_consulta
+from .cliente_api import ErrorAPI
 
 from .styles import (
     COLOR_PRINCIPAL,
@@ -46,13 +48,11 @@ class CompareView:
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.filtrar_comparacion())
 
-    # Encapsula la operación de limpiar dentro de compare_view para separar esta responsabilidad del resto del flujo.
     def limpiar(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
 
     # Creamos interfaz.
-    # Construye o inicializa interfaz; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_interfaz(self):
         self.crear_barra_superior()
 
@@ -67,7 +67,6 @@ class CompareView:
         self.crear_contenido(cuerpo)
 
     # Creamos barra superior.
-    # Construye o inicializa barra superior; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_barra_superior(self):
         barra = tk.Frame(
             self.ventana,
@@ -94,7 +93,6 @@ class CompareView:
         ).pack(side="right", padx=25)
 
     # Creamos menu.
-    # Construye o inicializa menu; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_menu(self, cuerpo):
         menu = tk.Frame(
             cuerpo,
@@ -204,7 +202,6 @@ class CompareView:
         )
 
     # Creamos contenido.
-    # Construye o inicializa contenido; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_contenido(self, cuerpo):
         contenido = tk.Frame(
             cuerpo,
@@ -234,10 +231,9 @@ class CompareView:
 
         self.crear_panel_resumen(contenido)
         self.crear_panel_detalle(contenido)
-        self.cargar_comparacion()
+        self.filtrar_comparacion()
 
     # Creamos panel resumen.
-    # Construye o inicializa panel resumen; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_panel_resumen(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -270,6 +266,8 @@ class CompareView:
             panel,
             font=FUENTE_ENTRADA
         )
+        from .interfaz_profesional import FILTROS
+        self.entrada_busqueda.insert(0,FILTROS.get("comparacion",""))
         self.entrada_busqueda.pack(fill="x", pady=(5, 15), ipady=5)
         self.entrada_busqueda.bind("<KeyRelease>", self.filtrar_comparacion)
 
@@ -328,7 +326,6 @@ class CompareView:
 
 
     # Creamos panel detalle.
-    # Construye o inicializa panel detalle; concentra esta tarea para reutilizarla desde el flujo principal.
     def crear_panel_detalle(self, contenido):
         panel = tk.Frame(
             contenido,
@@ -402,16 +399,17 @@ class CompareView:
         self.label_totales.pack(anchor="e", pady=(10, 0))
 
     # Cargamos comparacion.
-    # Carga comparacion y actualiza los datos utilizados por esta pantalla.
     def cargar_comparacion(self, filtro=""):
+        # Mantiene la selección por ID y conserva la tabla si falla la consulta.
+        anterior = self.tabla.selection()
+        elegido = self.ids_obras.get(anterior[0]) if anterior else self.obra_seleccionada
+        try:
+            datos = obtener_resumen_costos()
+        except ErrorAPI as error:
+            return error_consulta(self, "Comparación", error)
         for registro in self.tabla.get_children():
             self.tabla.delete(registro)
-
         self.ids_obras.clear()
-
-        # Obtenemos resumen costos.
-        datos = obtener_resumen_costos()
-        filtro = filtro.lower().strip()
 
         primera_fila = None
         fila_seleccionada = None
@@ -423,7 +421,7 @@ class CompareView:
             gastos = dato[3]
 
             # Comprobamos la condición requerida antes de continuar.
-            if filtro and filtro not in nombre.lower():
+            if not coincide_busqueda(filtro, nombre, f"OBR-{obra_id:06d}"):
                 continue
 
             diferencia = presupuesto - gastos
@@ -441,11 +439,12 @@ class CompareView:
             fila = self.tabla.insert(
                 "",
                 "end",
+                iid=str(obra_id),
                 values=(
-                    nombre,
-                    f"$ {presupuesto:,.0f}",
-                    f"$ {gastos:,.0f}",
-                    f"$ {diferencia:,.0f}",
+                    f"OBR-{obra_id:06d} | {nombre}",
+                    moneda_cl(presupuesto),
+                    moneda_cl(gastos),
+                    moneda_cl(diferencia),
                     estado
                 ),
                 tags=(etiqueta,)
@@ -458,7 +457,7 @@ class CompareView:
                 primera_fila = fila
 
             # Comprobamos la condición requerida antes de continuar.
-            if self.obra_seleccionada is not None and nombre == self.obra_seleccionada:
+            if obra_id == elegido:
                 fila_seleccionada = fila
 
         fila_a_seleccionar = fila_seleccionada if fila_seleccionada else primera_fila
@@ -467,10 +466,18 @@ class CompareView:
             self.tabla.selection_set(fila_a_seleccionar)
             self.tabla.focus(fila_a_seleccionar)
             self.tabla.see(fila_a_seleccionar)
-            self.seleccionar_obra()
+            return self.seleccionar_obra()
+        # Nunca mostrar el detalle de una obra que ya no coincide con el filtro.
+        for registro in self.tabla_detalle.get_children():
+            self.tabla_detalle.delete(registro)
+        self.titulo_detalle.config(text="Detalle por partida")
+        self.label_totales.config(text="No hay obras que coincidan con la búsqueda.",
+                                  bg=COLOR_BLANCO, fg=COLOR_TEXTO_SECUNDARIO)
+        self.obra_detalle_id = None
+        self.detalle_solicitado = None
+        return True
 
     # Seleccionamos obra.
-    # Encapsula la operación de seleccionar obra dentro de compare_view para separar esta responsabilidad del resto del flujo.
     def seleccionar_obra(self, event=None):
         seleccion = self.tabla.selection()
 
@@ -485,19 +492,29 @@ class CompareView:
         if obra_id is None:
             return
 
+        if event is not None and getattr(self, "detalle_solicitado", None) == obra_id:
+            return True
+        self.detalle_solicitado = obra_id
         valores = self.tabla.item(fila, "values")
         nombre_obra = valores[0]
 
-        self.cargar_detalle_partidas(obra_id, nombre_obra)
+        return self.cargar_detalle_partidas(obra_id, nombre_obra)
 
     # Cargamos detalle partidas.
-    # Carga detalle partidas y actualiza los datos utilizados por esta pantalla.
     def cargar_detalle_partidas(self, obra_id, nombre_obra):
+        try:
+            datos = obtener_resumen_partidas_obra(obra_id)
+        except ErrorAPI as error:
+            if getattr(self, "obra_detalle_id", None) != obra_id:
+                for registro in self.tabla_detalle.get_children():
+                    self.tabla_detalle.delete(registro)
+                self.titulo_detalle.config(text=f"Detalle por partida - {nombre_obra}")
+                self.label_totales.config(text="Detalle no disponible. Reintente la consulta.",
+                                          bg=COLOR_BLANCO, fg=COLOR_TEXTO_SECUNDARIO)
+            return error_consulta(self, "Comparación", error)
         for registro in self.tabla_detalle.get_children():
             self.tabla_detalle.delete(registro)
-
-        # Obtenemos resumen partidas obra.
-        datos = obtener_resumen_partidas_obra(obra_id)
+        self.obra_detalle_id = obra_id
 
         self.titulo_detalle.config(
             text=f"Detalle por partida - {nombre_obra}"
@@ -510,7 +527,7 @@ class CompareView:
                 bg=COLOR_BLANCO,
                 fg=COLOR_TEXTO_SECUNDARIO
             )
-            return
+            return True
 
         total_presupuesto = 0
         total_gastos = 0
@@ -532,9 +549,9 @@ class CompareView:
                 "end",
                 values=(
                     partida,
-                    f"$ {presupuesto:,.0f}",
-                    f"$ {gastos:,.0f}",
-                    f"$ {diferencia:,.0f}"
+                    moneda_cl(presupuesto),
+                    moneda_cl(gastos),
+                    moneda_cl(diferencia)
                 ),
                 tags=(etiqueta,)
             )
@@ -545,21 +562,23 @@ class CompareView:
 
         self.label_totales.config(
             text=(
-                f"Presupuesto total: $ {total_presupuesto:,.0f}   |   "
-                f"Gastos totales: $ {total_gastos:,.0f}   |   "
-                f"Diferencia: $ {diferencia_total:,.0f}"
+                f"Presupuesto total: {moneda_cl(total_presupuesto)}   |   "
+                f"Gastos totales: {moneda_cl(total_gastos)}   |   "
+                f"Diferencia: {moneda_cl(diferencia_total)}"
             ),
             bg=fondo_total,
             fg="black"
         )
 
+        return True
+
     # Filtramos comparacion.
-    # Encapsula la operación de filtrar comparacion dentro de compare_view para separar esta responsabilidad del resto del flujo.
     def filtrar_comparacion(self, event=None):
         texto = self.entrada_busqueda.get()
-        self.cargar_comparacion(texto)
+        from .interfaz_profesional import FILTROS
+        FILTROS["comparacion"]=texto
+        return self.cargar_comparacion(texto)
 
-    # Abre el módulo de recursos conservando la ventana y el contexto de usuario.
     def ir_recursos(self):
         """
         Permite acceder al maestro de recursos desde
@@ -582,7 +601,6 @@ class CompareView:
         )
 
     # Abrimos la vista de partidas.
-    # Abre el módulo de partidas conservando la ventana y el contexto de usuario.
     def ir_partidas(self):
 
         # Importamos la pantalla del maestro de partidas
@@ -603,7 +621,6 @@ class CompareView:
         )
 
     # Abrimos la vista de obras.
-    # Abre el módulo de obras conservando la ventana y el contexto de usuario.
     def ir_obras(self):
         from .main_view import MainView
 
@@ -615,7 +632,6 @@ class CompareView:
 
 
     # Abrimos la vista de presupuestos.
-    # Abre el módulo de presupuestos conservando la ventana y el contexto de usuario.
     def ir_presupuestos(self):
         from .budget_view import BudgetView
 
@@ -627,7 +643,6 @@ class CompareView:
 
 
     # Abrimos la vista de gastos.
-    # Abre el módulo de gastos conservando la ventana y el contexto de usuario.
     def ir_gastos(self):
         from .expenses_view import ExpensesView
 
