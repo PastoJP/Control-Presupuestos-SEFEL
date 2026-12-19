@@ -63,3 +63,7 @@ if __name__ == "__main__":
         print(f"No se pudo cambiar la contraseña: {error}")
     except (EOFError, KeyboardInterrupt):
         print("\nOperación cancelada.")
+
+    # Mantiene el resultado visible al abrir desde el ejecutable.
+    try: input("\nPulse Enter para cerrar…")
+    except (EOFError,KeyboardInterrupt): pass

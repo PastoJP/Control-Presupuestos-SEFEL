@@ -1,3 +1,4 @@
+from .presentacion import numero_entrada
 import tkinter as tk
 from tkinter import ttk, messagebox
 from .presentacion import error_consulta, restaurar_seleccion
@@ -87,8 +88,9 @@ class APUView:
         # Elimina la pantalla anterior y construye
         # la interfaz correspondiente al módulo APU.
 
-        self.limpiar()
-        self.crear_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.crear_interfaz()
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_partidas())
 
@@ -116,7 +118,7 @@ class APUView:
 
         # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
 
@@ -136,7 +138,7 @@ class APUView:
         # utilizados en los demás módulos.
 
         barra = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -171,123 +173,9 @@ class APUView:
     # ==================================================
 
     def crear_menu(self, cuerpo):
-
-        # Crea el menú lateral que permite navegar
-        # entre los diferentes módulos de SEFEL.
-        #
-        # Utilizamos un ancho fijo de 170 píxeles
-        # para mantener el diseño de las demás pantallas.
-
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=170
-        )
-
-        menu.pack(side="left", fill="y")
-        menu.pack_propagate(False)
-
-        tk.Label(
-            menu,
-            text="MENÚ PRINCIPAL",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8, "bold")
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(20, 10)
-        )
-
-        # Cada opción contiene el nombre del módulo
-        # y el método encargado de abrir su pantalla.
-        #
-        # APU utiliza None porque corresponde al módulo
-        # que se encuentra abierto actualmente.
-
-        opciones = [
-            ("Obras", self.ir_obras),
-            ("Recursos", self.ir_recursos),
-            ("Partidas", self.ir_partidas),
-            ("APU", None),
-            ("Presupuestos", self.ir_presupuestos),
-            ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion),
-            ("Reportes", self.ir_reportes)
-        ]
-
-        for texto, comando in opciones:
-
-            # Comprueba si la opción corresponde al APU.
-            # Esto permite destacar visualmente el módulo
-            # seleccionado mediante el color corporativo.
-
-            seleccionado = texto == "APU"
-
-            tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg=COLOR_SELECCION if seleccionado else COLOR_BLANCO,
-                fg=COLOR_TEXTO,
-                activebackground=COLOR_SELECCION,
-                relief="flat",
-                anchor="w",
-                padx=20,
-                pady=8,
-                font=FUENTE_NORMAL_NEGRITA if seleccionado else FUENTE_NORMAL
-            ).pack(fill="x")
-
-        # El espacio expandible mantiene los datos
-        # del usuario en la parte inferior del menú,
-        # independientemente del tamaño de la ventana.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_BLANCO
-        ).pack(fill="both", expand=True)
-
-        # Línea divisoria que separa las opciones
-        # de navegación de los datos de la sesión.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_LINEA,
-            height=1
-        ).pack(fill="x", padx=15)
-
-        # Muestra el nombre del usuario que mantiene
-        # actualmente una sesión iniciada.
-
-        tk.Label(
-            menu,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8)
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 5)
-        )
-
-        # Permite cerrar la sesión desde el módulo APU
-        # sin tener que regresar a la pantalla de Obras.
-
-        tk.Button(
-            menu,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion,
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO,
-            relief="flat",
-            font=("Arial", 8, "bold"),
-            cursor="hand2"
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=(0, 20)
-        )
+        """Construye la navegación común y resalta APU."""
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "APU")
 
     # ==================================================
     # NAVEGACIÓN ENTRE MÓDULOS
@@ -1417,9 +1305,7 @@ class APUView:
                 # Permite ingresar cantidades decimales
                 # utilizando coma o punto.
 
-                cantidad = float(
-                    entrada_cantidad.get().strip().replace(",", ".")
-                )
+                cantidad = numero_entrada(entrada_cantidad.get(), "Cantidad", positivo=True, maximo=10**9)
 
                 # Comprueba que la cantidad sea positiva
                 # y que corresponda a un número finito.
@@ -1500,9 +1386,7 @@ class APUView:
                 # Convierte el texto ingresado en un
                 # número decimal para realizar cálculos.
 
-                cantidad = float(
-                    entrada_cantidad.get().strip().replace(",", ".")
-                )
+                cantidad = numero_entrada(entrada_cantidad.get(), "Cantidad", positivo=True, maximo=10**9)
 
                 # Rechaza cantidades negativas, cero,
                 # valores infinitos y valores no numéricos.
@@ -1803,9 +1687,7 @@ class APUView:
                 # Convierte el texto ingresado en un
                 # número decimal, aceptando coma o punto.
 
-                cantidad = float(
-                    entrada_cantidad.get().strip().replace(",", ".")
-                )
+                cantidad = numero_entrada(entrada_cantidad.get(), "Cantidad", positivo=True, maximo=10**9)
 
                 # Comprueba que la cantidad sea positiva
                 # y que corresponda a un número finito.
@@ -1858,9 +1740,7 @@ class APUView:
             # Controlamos las excepciones que puedan producirse durante la operación.
             try:
 
-                cantidad = float(
-                    entrada_cantidad.get().strip().replace(",", ".")
-                )
+                cantidad = numero_entrada(entrada_cantidad.get(), "Cantidad", positivo=True, maximo=10**9)
 
                 # Rechaza cantidades negativas, cero,
                 # valores infinitos y datos no numéricos.

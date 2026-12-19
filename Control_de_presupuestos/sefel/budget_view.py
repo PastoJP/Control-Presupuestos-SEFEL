@@ -51,8 +51,9 @@ class BudgetView:
         # nombre, unidad de medida y costo unitario.
         self.partidas = []
 
-        self.limpiar()
-        self.crear_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.crear_interfaz()
         from .sincronizacion import iniciar
         iniciar(self, self.actualizar_catalogos)
 
@@ -64,39 +65,9 @@ class BudgetView:
     def crear_interfaz(self):
         self.crear_barra_superior()
 
-        # Barra de acciones del módulo de presupuestos.
-        # Permite acceder a cotizaciones sin modificar
-        # las opciones del menú lateral.
-
-        barra_acciones = tk.Frame(
-            self.ventana,
-            bg=COLOR_FONDO
-        )
-
-        barra_acciones.pack(
-            fill="x",
-            padx=20,
-            pady=8
-        )
-
-        tk.Button(
-            barra_acciones,
-            text="Cotizaciones",
-            command=self.ir_cotizaciones,
-            bg=COLOR_PRINCIPAL,
-            fg=COLOR_BLANCO,
-            activebackground=COLOR_PRINCIPAL_ACTIVO,
-            activeforeground=COLOR_BLANCO,
-            font=FUENTE_NORMAL_NEGRITA,
-            relief="flat",
-            cursor="hand2",
-            padx=20,
-            pady=8
-        ).pack(side="right")
-
         # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
 
@@ -111,7 +82,7 @@ class BudgetView:
     # Creamos barra superior.
     def crear_barra_superior(self):
         barra = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -143,120 +114,9 @@ class BudgetView:
 
     # Creamos menu.
     def crear_menu(self, cuerpo):
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=170
-        )
-
-        menu.pack(
-            side="left",
-            fill="y"
-        )
-
-        menu.pack_propagate(False)
-
-        tk.Label(
-            menu,
-            text="MENÚ PRINCIPAL",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8, "bold")
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(20, 10)
-        )
-
-
-        # Define las opciones de navegación del menú lateral.
-        # Cada opción contiene el nombre del módulo y la
-        # función que permite acceder a su pantalla.
-        #
-        # Se incorpora Recursos para mantener disponible
-        # el catálogo desde el módulo de Presupuestos.
-
-        opciones = [
-            ("Obras", self.ir_obras),
-            ("Recursos", self.ir_recursos),
-            ("Partidas", self.ir_partidas),
-            ("APU", self.ir_apu),
-            ("Presupuestos", None),
-            ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion),
-            ("Reportes", self.ir_reportes)
-        ]
-
-        for texto, comando in opciones:
-            seleccionado = texto == "Presupuestos"
-
-            tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg="#F8E5E5" if seleccionado else COLOR_BLANCO,
-                fg=COLOR_TEXTO,
-                relief="flat",
-                anchor="w",
-                padx=20,
-                pady=8,
-                font=FUENTE_NORMAL_NEGRITA if seleccionado else FUENTE_NORMAL
-            ).pack(fill="x")
-
-        # ==================================================
-        # INFORMACIÓN DEL USUARIO Y CIERRE DE SESIÓN
-        # ==================================================
-
-        # Crea un espacio expandible que mantiene los datos
-        # del usuario en la parte inferior del menú lateral.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_BLANCO
-        ).pack(fill="both", expand=True)
-
-        # Línea divisoria que separa las opciones
-        # de navegación de la información de la sesión.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_LINEA,
-            height=1
-        ).pack(fill="x", padx=15)
-
-        # Muestra el nombre del usuario conectado
-        # para identificar quién está utilizando el sistema.
-
-        tk.Label(
-            menu,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8)
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 5)
-        )
-
-        # Botón que permite finalizar la sesión actual
-        # desde el módulo de Presupuestos sin necesidad
-        # de regresar a la pantalla de Obras.
-
-        tk.Button(
-            menu,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion,
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO,
-            relief="flat",
-            font=("Arial", 8, "bold"),
-            cursor="hand2"
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=(0, 20)
-        )
+        """Construye la navegación común y resalta Presupuestos."""
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Presupuestos")
 
     # Creamos contenido.
     def crear_contenido(self, cuerpo):
@@ -1066,7 +926,7 @@ class BudgetView:
 
         try:
 
-            cantidad = float(cantidad_texto)
+            cantidad = numero_entrada(cantidad_texto, "Cantidad", positivo=True, maximo=10**9)
 
         except (ValueError, OverflowError):
 
@@ -1189,7 +1049,7 @@ class BudgetView:
 
         try:
 
-            cantidad = float(cantidad_texto)
+            cantidad = numero_entrada(cantidad_texto, "Cantidad", positivo=True, maximo=10**9)
 
         except (ValueError, OverflowError):
 

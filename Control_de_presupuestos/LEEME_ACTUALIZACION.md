@@ -1,119 +1,76 @@
-# SEFEL 3.1.2 — Estabilidad y contraseña permanente
+**Inicio actual:** use SEFEL.exe. Servidor, Cliente y Respaldos se abren en ventanas gráficas y regresan al menú al cerrar. Las instrucciones antiguas de consola son solo alternativas de diagnóstico. Consulte LEEME_PRIMERO.txt.
 
-Se mantiene el alcance de Control de Presupuestos: Obras, Recursos, Partidas,
-APU, Presupuestos, Gastos, Comparar costos, Cotizaciones y Reportes. Se
-conserva el asistente visual y la base original `sefel.db`.
+# SEFEL 3.1.6 — Inicio EXE
 
-## Cómo actualizar SIN perder información
+ACTUALIZACIÓN DEL MENÚ: abra SEFEL.exe para elegir Servidor, Cliente o Respaldos. Los archivos Servidor.exe y Abrir_SEFEL.exe son accesos directos que permanecen disponibles. Consulte LEEME_PRIMERO.txt.
 
-1. En el servidor actual, haga un respaldo con la herramienta anterior;
-   compruebe que puede leerlo. Cierre todas las aplicaciones y detenga los servicios
-   con Ctrl+C. Conserve una copia adicional de `servidor.db` fuera del proyecto.
-2. Extraiga el ZIP. Copie el contenido de `Control_de_presupuestos` encima de su
-   instalación actual. **No borre servidor.db, .git, .venv ni .sefel-private**.
-   No elimine manualmente archivos auxiliares de SQLite.
-3. Ejecute **Instalar.bat** si es la primera instalación o actualiza desde una versión anterior a 3.1.0.
-   Python 3.12 o posterior, Windows 11 y acceso a internet para instalar dependencias.
-4. Ejecute **Abrir_SEFEL.bat** en el PC servidor. Seleccione su IPv4 y habilite la red
-   local solo si necesita más computadores. Espere la comprobación de los tres servicios.
-5. Use sus credenciales habituales. Administración y Gerencia ingresan únicamente
-   con usuario y contraseña, sin cambiarla obligatoriamente ni introducir códigos.
-   No se sobrescriben los hashes existentes. Las claves de demostración débiles
-   (123) se conservan únicamente para uso local, en el PC servidor. Si necesita
-   conexión desde otro computador, configure voluntariamente una clave segura
-   una sola vez; después podrá conservarla.
-6. Se mantiene una sesión por cuenta, bloqueo de 60 segundos al tercer
-   fallo, vencimiento por inactividad a los 15 minutos y duración máxima de 8 horas.
-   Si se cierra la aplicación sin conexión, el arrendamiento vence en hasta 120 s.
+**Lea primero LEEME_PRIMERO.txt.** El flujo local recomendado es
+Instalar.bat una sola vez, Servidor.exe y Abrir_SEFEL.exe. La guía de
+conexión avanzada de esta página se conserva para la red y los respaldos.
 
-### Para conectar un segundo computador
+**Esta entrega contiene el código fuente completo y el instalador Instalar.bat.**
+Lea LEEME_REVISION.txt junto a este archivo. No se ha verificado de manera independiente la resolución de las alertas anteriores de Advanced Threat Defense. No reutilice la instalación afectada, no desactive la protección,
+no cree exclusiones ni restaure elementos en cuarentena para ejecutarlos.
 
-- Instale esta misma versión en el segundo PC. No copie el archivo servidor.db.
-- Copie **solo** el archivo `certificado_SEFEL.pem` generado por el servidor mediante
-  un canal confiable, por ejemplo un pendrive. No copie .sefel-private al cliente.
-- Abra `Abrir_Cliente.bat`, indique la IPv4 del servidor y el certificado público.
-- El servidor debe continuar ejecutándose. En Windows permita los puertos TCP 8000,
-  8001 y 8002 únicamente en la red privada y para los equipos autorizados. No abra los
-  servicios a Internet. Cambiar la IP requiere reiniciar el servidor y usar la nueva IP.
-- La aplicación verifica el certificado y los tres servicios. No se desactiva TLS si
-  la verificación falla. El certificado de confianza no se instala globalmente.
+## Cambios de esta revisión
 
-## Opciones nuevas de la aplicación
+- Servidor.exe y Abrir_SEFEL.exe reemplazan los dos BAT de inicio, manteniendo el mismo Python, argumentos y consola. Los binarios no tienen firma comercial; su ejecución real en Windows está pendiente de comprobación.
 
-- Inicio: indicadores obtenidos de los datos del servidor (obras, cotizaciones
-  pendientes y total presupuestado).
-- Menú superior: Mi cuenta, Ayuda, versión, conexión y, únicamente para Administración,
-  cuentas, registro de seguridad y respaldos.
-- En Reportes: seleccione PDF o Excel antes de generar cualquiera de los cinco reportes.
-- Búsquedas en obras, recursos, partidas, comparación y cotizaciones; filtro de estado
-  en recursos, partidas y cotizaciones. En cotizaciones se puede buscar también fecha.
-- Pulse el encabezado de una tabla para ordenar sus registros.
-- Las advertencias de salida y los controles de campos complementan las validaciones
-  del servidor. No vuelven automáticamente a enviar escrituras inciertas.
+- El asistente confirma la instalación y ofrece únicamente Cerrar.
+- Se retiraron servidor_panel.py y verificar_servicios.py, sin referencias de ejecución.
+- Las nueve pantallas se preparan y dibujan detrás de la pantalla actual antes de sustituirla. Se conserva el menú superior por sesión.
+- Se mantiene sin cambios el supervisor y el procedimiento de inicio local que ya funcionaba.
 
-### Mejoras de interacción 3.1.1
+- Conexión directa mediante la misma verificación HTTPS y comprobación conjunta
+  de los tres servicios. Se interrumpe la espera si finaliza el supervisor.
+- Los módulos del servidor, sus permisos y los procesos de trabajo se conservan.
 
-- En el asistente, la creación de partidas y recursos reúne los datos en un solo formulario.
-  Categoría y unidad admiten una selección habitual o texto personalizado.
-- El selector de recursos y partidas existentes permite búsqueda por código y nombre.
-- El editor APU del asistente permite editar consumos, ver el costo directo unitario
-  y aplicar o descartar el borrador completo. Las eliminaciones requieren confirmación.
-- Los formularios de recursos, partidas y cotizaciones validan y enfocan el primer campo
-  con error antes de enviar al servidor; se conserva lo ingresado.
-- Los números aceptan coma o punto decimal, sin separación de miles ni notación ambigua.
-  Verifique el RUT, correo y teléfono del cliente si los completa.
-- El servidor rechaza caracteres invisibles o de control, montos/cantidades inválidos
-  y claves repetidas en solicitudes JSON.
-- El inicio de sesión incluye la opción de mostrar contraseña; ante fallo vuelve a
-  ocultarla, vacía ambos campos y conserva el contador de intentos.
+- Se comprueba la DACL (lista de control de acceso) de la carpeta privada
+  antes de utilizar las claves. Una carpeta existente no equivale a permisos
+  correctos. Si la verificación falla, se detiene la preparación.
+- Si falla la preparación de una carpeta recién creada, solo se intenta
+  retirar esa carpeta si está vacía. Nunca se borra una carpeta existente.
+- La carpeta nueva recibe una DACL exacta mediante la API de Windows,
+  que después se verifica leyendo su descriptor real.
+- El supervisor directo registra la etapa de permisos antes de preparar
+  la base central.
+- Se recupera la apertura directa y visible en consola de la 3.1.2.
+  Se mantiene el bloqueo contra instancias duplicadas.
+- Se corrige el cierre de servicios aunque falle una tarea de mantenimiento.
+- Se mantienen el servidor y los tres microservicios, HTTPS, roles, sesiones,
+  cotizaciones, presupuestos, reportes, respaldos y datos de demostración.
 
-### Correcciones de estabilidad 3.1.2
+## Instalación y apertura (una vez resuelta la alerta de seguridad)
 
-- La revisión automática identifica la captura de teclado/ratón directamente en
-  Tcl/Tk: una lista desplegable interna no se confunde con una ventana Python.
-  Se aplaza la recarga mientras haya una selección o formulario abierto.
-- Si una actualización automática falla, queda pendiente y se reintenta sin
-  interrumpir la captura. El registro conserva el tipo del error.
-- Reportes: importación y guardado controlados; mensajes útiles si falta una
-  dependencia, la extensión es incorrecta o el archivo está abierto.
-- Se elimina el cambio obligatorio de contraseña; el cambio voluntario y la
-  recuperación por Administración siguen disponibles sin caducidad de clave.
+1. Extraiga el ZIP completo en una carpeta nueva y permanente.
+2. Tenga instalado Python oficial 3.12, 3.13 o 3.14 de 64 bits y conexión a Internet.
+3. Abra Instalar.bat con doble clic. Aparecerá el asistente gráfico.
+4. Pulse Instalar. La verificación de dependencias debe finalizar correctamente.
+5. Al aparecer «SEFEL instalado correctamente», pulse Cerrar.
+6. Abra Servidor.exe. Espere la confirmación de servicios y mantenga la consola abierta.
+7. Abra Abrir_SEFEL.exe para iniciar sesión. Para cerrar el servidor pulse Ctrl+C en su consola.
+   Para uso en red o respaldos, ejecute `.\Abrir_SEFEL.exe opciones` desde PowerShell en esta carpeta.
+8. Si no termina, consulte instalacion.log o servidor_inicio.log. Si el antivirus genera otra
+   alerta, detenga el ensayo y consulte al proveedor de seguridad.
 
-## Respaldos
+Todo el proyecto, la documentación y el instalador están ahora en una sola
+carpeta. El asistente no requiere ejecutar comandos manualmente y se
+incluyen dos ejecutables nativos de inicio, sin scripts PowerShell ni archivos .iss. La
+consola del BAT puede permanecer visible mientras el asistente está abierto.
 
-Desde Administración > Respaldos se puede activar un respaldo automático
-(programado cada 24 horas inicialmente), modificar el intervalo, consultar el último
-respaldo verificado o generar uno manualmente. La tarea se ejecuta mientras el
-servidor está iniciado. Los archivos .sefel se guardan en la carpeta de respaldos del
-servidor (carpeta personal de Windows, Respaldos_SEFEL/instalacion-…) y se cifran de forma autenticada; no son bases SQLite para abrir directamente.
+Se debe probar el arranque en Windows 11 con el antivirus activo y sin
+exclusiones, los permisos efectivos de la carpeta privada, la conexión TLS,
+el inicio de sesión en dos equipos y la persistencia de los registros.
+Recuperar el arranque anterior y cambiar el formato del instalador no
+demuestra que la detección previa esté resuelta. Las pruebas de arranque no se realizaron en Windows.
 
-Conserve una copia **externa y protegida** de los archivos .sefel y de la carpeta
-.sefel-private por separado, con acceso exclusivo a la persona responsable.
-La clave `respaldo.key` es imprescindible para recuperar los respaldos cifrados.
-Conserve la carpeta privada completa para conservar la identidad del servidor y las copias.
-No suba esas claves ni los datos privados a GitHub. No borre la identidad del
-servidor ni regenere sus claves si se pierden; recupérelas desde la copia protegida.
+## Datos de una instalación existente
 
-Para restaurar: cierre los clientes, detenga los servicios, ejecute
-Respaldos_SEFEL.bat en el servidor y seleccione la copia. La herramienta verifica
-la integridad y conserva una copia previa de la base activa. Las sesiones antiguas
-se invalidan. No se elimina el respaldo previo automáticamente.
+Si ya utiliza la versión Instalacion_y_Navegacion sin problemas, siga ACTUALIZAR_SIN_REINSTALAR.txt. No hace falta reinstalar dependencias para aplicar únicamente los cambios de código de esta revisión.
 
-Para recuperación de la cuenta: con el servidor detenido, use
-Cambiar_Clave_SEFEL.bat en el equipo servidor. La cuenta conserva su rol y se revocan sus sesiones.
-
-## Pruebas
-
-Ejecute `Probar_SEFEL.bat`; utiliza bases temporales y no altera la base central.
-Consulte Documentación/Integracion_final/09_estabilidad_312.md y resultado_312.txt
-para el alcance, las pruebas automatizadas y las comprobaciones manuales pendientes.
-
-En Windows 11, abra varias listas desplegables durante más de cinco segundos;
-cambie entre Obras, Recursos, APU y Reportes; exporte cada reporte en ambos formatos.
-Cierre sesión e ingrese varias veces con la misma contraseña. Si aparece otro aviso
-inesperado, entre a `%USERPROFILE%\SEFEL\Registros\aplicacion.log` para obtener
-la última línea y reportarla, sin compartir contraseñas ni datos de clientes.
-
-No se garantiza ausencia total de defectos ni protección frente a un administrador
-del sistema operativo comprometido. Las pruebas automatizadas no sustituyen las
-pruebas gráficas ni la conectividad entre dos equipos Windows 11.
+La base central privada no se incluye. Proteja fuera del proyecto los datos
+reales, respaldos verificados y claves. No elimine ni reemplace la carpeta
+.sefel-private para intentar corregir un problema de permisos. Si se han
+interrumpido los permisos, el propietario o responsable de seguridad debe
+revisar la instalación y sus respaldos antes de usar nuevamente los datos.
+No copie una .venv de una instalación señalada ni publique claves en GitHub.

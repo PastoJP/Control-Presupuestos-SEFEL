@@ -1,6 +1,7 @@
 """Pequeñas utilidades de interfaz compartidas, sin dependencias externas."""
 import unicodedata
-from .validaciones import numero
+import re
+from .validaciones import numero, importe, ErrorValidacion
 
 
 def coincide_busqueda(consulta, *campos):
@@ -14,9 +15,15 @@ def coincide_busqueda(consulta, *campos):
 
 
 def numero_entrada(valor, campo, positivo=False, maximo=10**12):
-    """Acepta coma o punto decimal, sin separadores de miles ambiguos."""
-    return numero(valor.strip().replace(",", ".") if isinstance(valor, str)
-                  else valor, campo, positivo, maximo)
+    """Los importes usan agrupación chilena; cantidades usan decimal explícito."""
+    monetario=any(p in campo.casefold() for p in ("monto","precio","costo"))
+    if isinstance(valor,str):
+        valor=valor.strip()
+        if monetario and re.fullmatch(r"[1-9][0-9]{0,2}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?",valor):
+            valor=valor.replace(".","").replace(",",".")
+        else:
+            valor=valor.replace(",",".")
+    return importe(valor,campo,positivo,maximo) if campo.casefold()=="monto" else numero(valor,campo,positivo,maximo)
 
 
 def error_consulta(vista, titulo, error):

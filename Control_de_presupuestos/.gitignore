@@ -16,3 +16,12 @@ restauracion_temporal.db*
 certificado_SEFEL.pem
 *.sefel
 *.key
+
+*.pdb
+
+# Salida generada por el compilador de instaladores.
+dist/
+
+# Confirmación local del asistente de instalación de SEFEL 3.1.6.
+.sefel-preparacion-316.json
+.preparacion-*.tmp

@@ -198,3 +198,125 @@ pendientes en Windows 11. Ver Integracion_final/07_detalles_de_uso.md.
   de demostración siguen restringidas al PC servidor.
 - Se conserva bloqueo de 60 s, contador de intentos, sesión única y permisos.
 - Se añade probar_interfaz_312.py y se actualizan las pruebas de acceso.
+
+
+## Versión 3.1.3 — Revisión de calidad e instalación
+
+- Lanzadores Windows x64, instalador verificable con Finalizar y panel de servidor.
+- Validaciones de entrada y cantidades, vínculo gastos/partidas, comprobantes de reintentos, revisión concurrente, auditoría, exportación y controles de interfaz.
+- Migraciones aditivas, sin reemplazar credenciales ni la base central.
+- Matriz de 120 criterios y resultado automatizado en Integracion_final/10_revision_313.md y resultado_313.txt.
+- Pendiente la comprobación gráfica en Windows 11 y conectividad entre dos equipos.
+
+
+## Versión 3.1.4 — Corrección de navegación, comentarios y documentación
+
+- Se unifica el menú lateral mediante sefel/navegacion.py.
+- Las nueve secciones son visibles desde cualquier módulo autenticado; se elimina navegación duplicada.
+- Se conservan identidad, rol, sesión, operaciones y datos anteriores.
+- Se agregan 114 docstrings, guía por componente, guía GitHub y siete pruebas de regresión.
+- No hay cambios de esquema ni de formato de base. Verificar en Windows 11 antes de entregar.
+
+## Versión 3.1.5 — Revisión de distribución
+
+- Retiro de instaladores y arrancadores propios señalados por Bitdefender; se
+  elimina también la creación automática de accesos directos por PowerShell.
+- Preparación explícita de entorno Python, paquetes fijados con hashes, registro
+  de instalación y comprobación de dependencias.
+- La red se habilita únicamente por decisión explícita del responsable.
+- Nuevas pruebas de distribución y documentación de la incidencia, sin cambiar
+  la base de datos ni los módulos de negocio.
+- Estado: candidata de revisión; no confirmada por Bitdefender.
+
+## Versión 3.1.6 — Proyecto de instalación convencional
+
+- Se conserva la interfaz gráfica original, se añade porcentaje visible y salida
+  de éxito únicamente tras pasar verificaciones.
+- Proyecto Inno Setup para generar Instalar_SEFEL.exe en Windows sin reutilizar
+  binarios retirados ni usar PowerShell.
+- Accesos normales al servidor, cliente y respaldos; escritorio opcional.
+- No cambia el esquema ni los módulos del negocio. 132 pruebas automatizadas.
+- Compilación, firma y verificación en Windows/Bitdefender pendientes.
+
+### Variante de distribución: 3.1.6 con instalador original
+
+- Se conserva el ejecutable original 3.1.3 exacto, ubicado fuera de la carpeta
+  funcional. El nuevo punto de entrada carga la interfaz y preparación 3.1.6.
+- Tras una preparación correcta, el mismo ejecutable ofrece Servidor, Cliente
+  y Respaldos. No se reemplaza la aplicación con 3.1.3.
+- Se mantienen el esquema, datos de demostración, módulos y comprobaciones
+  de seguridad de la aplicación. Se agregan diez pruebas del puente.
+- El ejecutable original tiene una detección anterior sin esclarecer. Se
+  requiere revisión de Bitdefender y validación real en Windows 11.
+
+
+## 3.1.6 — Limpieza y apertura al finalizar
+- Retiro del proyecto Inno Setup y de su guía de compilación.
+- Casilla opcional «Abrir SEFEL al finalizar», disponible tras el éxito,
+  desmarcada inicialmente. Finalizar abre el selector solamente si se marca.
+- Se conserva el ejecutable original, los módulos de negocio y la base.
+- 145 pruebas automatizadas aprobadas. Prueba Windows y revisión de la
+  detección Bitdefender aún pendientes.
+
+
+## 3.1.6 — Candidata de revisión de arranque
+- Corrección de comprobación de permisos privados y rechazo seguro de
+  carpetas existentes sin permisos válidos.
+- Diagnóstico de etapas, límite de espera, panel único y cierre de servicios.
+- Pruebas simuladas nuevas; se conserva el código y la base de demostración.
+- Se retira el ejecutable señalado de esta entrega de revisión. Pendiente
+  veredicto Bitdefender, pruebas NTFS y distribución Windows validada.
+
+
+## 3.1.6 — Variante de instalación BAT (19/12/2026)
+
+- Instalar.bat vuelve a ser la entrada de doble clic; conserva asistente, apertura opcional y selector.
+- Se integra inicio_sefel.py en la carpeta funcional. Se conservan las reglas de negocio y el arranque revisado.
+- No incluye binarios propios, ISS ni PowerShell. La detección previa sigue pendiente de revisión y las pruebas reales de Windows siguen pendientes.
+
+
+## 3.1.6 — Arranque directo de servidor (19/12/2026)
+
+- Se recupera el flujo de inicio directo en consola de la 3.1.2, conservando el asistente gráfico y el selector de 3.1.6.
+- El supervisor comprueba los permisos privados antes de la base y registra las etapas. Los tres servicios y la validación HTTPS se conservan.
+- La detección de Bitdefender sigue pendiente de resolución.
+
+## 3.1.6 — Instalación y navegación (19/12/2026)
+- Confirmación de instalación con único botón Cerrar; no hay autoapertura.
+- Se conserva el arranque local de Inicio_Simple.
+- Se retiran dos scripts antiguos de inicio sin uso operativo.
+- Transición compartida de los nueve módulos; la pantalla anterior permanece
+  mientras se prepara y dibuja la siguiente.
+- Menú superior persistente por sesión y sincronización vinculada a la pantalla.
+- Consulte Integracion_final/22_instalacion_y_transicion.md.
+
+## 3.1.6 — Inicio EXE (19/12/2026)
+- Servidor.exe y Abrir_SEFEL.exe sustituyen las dos entradas BAT de inicio.
+- Mantienen el mismo intérprete, los mismos argumentos y una consola visible.
+- Se conserva Instalar.bat y el asistente con confirmación y cierre único.
+- No se modifica el supervisor, la base de datos, el login, los permisos,
+  las dependencias ni la navegación.
+- Código fuente y compilación en herramientas/COMPILAR.md.
+- No hay firma de código comercial; prueba de ejecución en Windows pendiente.
+
+## 3.1.6 — Selector gráfico previo al inicio (19/12/2026)
+- SEFEL.exe abre un menú con Servidor, Cliente y Respaldos antes del login.
+- Servidor verifica disponibilidad; inicia los servicios solo si no hay
+  conexión local verificada ni puertos ocupados, y abre el login al verificar.
+- Se conserva el acceso de red existente mediante una acción explícita.
+- Los dos ejecutables anteriores son idénticos, igual que servidor, vistas,
+  sesiones, permisos, base, dependencias, cifrado y recuperación.
+
+## 19/12/2026 — Inicio gráfico y retorno al menú
+- El menú espera el cierre de cada ventana y vuelve a mostrarse.
+- Cliente y Servidor utilizan el intérprete gráfico del entorno instalado.
+- El supervisor sigue utilizando los mismos bloqueos, TLS, migraciones y
+  servicios. Si fue iniciado por el menú, recibe una orden de cierre propia;
+  no se detienen servidores preexistentes ni procesos ajenos.
+- Los respaldos tienen ventana gráfica y reutilizan las operaciones existentes,
+  con confirmación de restauración y de respaldo sin cifrar.
+- Se distingue una base central aún no inicializada de una base dañada.
+- Se mantienen los accesos directos anteriores como diagnóstico y se guardan
+  las salidas de los procesos gráficos en registros locales.
+- No se modifican credenciales, permisos del antivirus, datos reales ni
+  dependencias. La verificación visual y real en Windows queda pendiente.

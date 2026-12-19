@@ -24,8 +24,10 @@ class CotizacionesView:
         self.cotizacion_id = None
         self.estado = None
 
-        self.construir_interfaz()
-        self.cargar_cotizaciones()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.construir_interfaz()
+            self.cargar_cotizaciones()
 
         # Utilizamos el mecanismo de sincronización existente
         # para actualizar los datos cuando otro cliente los modifica.
@@ -39,15 +41,11 @@ class CotizacionesView:
 
     def construir_interfaz(self):
 
-        # Limpiamos la ventana para mostrar el nuevo módulo.
-        for widget in self.ventana.winfo_children():
-            widget.destroy()
-
-        self.ventana.configure(bg=COLOR_FONDO)
+        self.contenedor.configure(bg=COLOR_FONDO)
 
         # Barra superior con los colores corporativos de SEFEL.
         cabecera = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -61,24 +59,15 @@ class CotizacionesView:
             fg=COLOR_BLANCO
         ).pack(side="left", padx=20, pady=15)
 
-        tk.Button(
-            cabecera,
-            text="Volver a presupuestos",
-            command=self.volver,
-            font=FUENTE_NORMAL
-        ).pack(side="right", padx=15)
+        # Sección independiente: el mismo menú y el mismo usuario que el resto
+        # de la aplicación. Las tablas permanecen en el panel derecho.
+        cuerpo = tk.Frame(self.contenedor, bg=COLOR_FONDO)
+        cuerpo.pack(fill="both", expand=True)
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Cotizaciones")
 
-        # Creamos el contenedor (contenido).
-        contenido = tk.Frame(
-            self.ventana,
-            bg=COLOR_FONDO
-        )
-        contenido.pack(
-            fill="both",
-            expand=True,
-            padx=20,
-            pady=10
-        )
+        contenido = tk.Frame(cuerpo, bg=COLOR_FONDO)
+        contenido.pack(side="left", fill="both", expand=True, padx=16, pady=10)
 
         # Botones generales del módulo.
         acciones = tk.Frame(contenido, bg=COLOR_FONDO)
@@ -134,12 +123,16 @@ class CotizacionesView:
         self.filtro_texto=ttk.Entry(filtros,width=25)
         self.filtro_texto.insert(0,FILTROS.get("cotizaciones",""))
         self.filtro_texto.pack(side="left",padx=5)
-        self.filtro_estado=ttk.Combobox(filtros,values=("Todos","En elaboración","Emitido","Aprobado","No aplica"),state="readonly",width=16)
+        # La segunda fila reserva espacio a los controles en pantallas pequeñas.
+        fila_estado = tk.Frame(contenido,bg=COLOR_FONDO)
+        fila_estado.pack(fill="x",pady=(0,3))
+        self.filtro_estado=ttk.Combobox(fila_estado,values=("Todos","En elaboración","Emitido","Aprobado","No aplica"),state="readonly",width=16)
         self.filtro_estado.set(FILTROS.get("cotizaciones_estado","Todos"))
         self.filtro_estado.pack(side="left",padx=5)
         self.filtro_texto.bind("<Return>",lambda e:self.cargar_cotizaciones())
         self.filtro_estado.bind("<<ComboboxSelected>>",lambda e:self.cargar_cotizaciones())
-        ttk.Button(filtros,text="Filtrar",command=self.cargar_cotizaciones).pack(side="left")
+        ttk.Button(fila_estado,text="Filtrar",command=self.cargar_cotizaciones).pack(side="left")
+        ttk.Button(fila_estado,text="Limpiar",command=lambda:(self.filtro_texto.delete(0,tk.END),self.filtro_estado.set("Todos"),self.cargar_cotizaciones())).pack(side="left",padx=4)
         self.tabla = ttk.Treeview(
             contenido,
             columns=columnas,
@@ -156,7 +149,7 @@ class CotizacionesView:
             "Estado"
         )
 
-        anchos = (65, 180, 250, 100, 130)
+        anchos = (75, 145, 200, 95, 120)
 
         for columna, titulo, ancho in zip(
             columnas, encabezados, anchos
@@ -235,7 +228,7 @@ class CotizacionesView:
             "Subtotal"
         )
 
-        anchos = (90, 240, 70, 85, 120, 120)
+        anchos = (85, 185, 65, 78, 105, 105)
 
         for columna, titulo, ancho in zip(
             columnas_detalle, titulos, anchos
@@ -293,12 +286,6 @@ class CotizacionesView:
                 command=lambda: self.cambiar_estado("No aplica")
             ).pack(side="left", padx=3)
 
-        tk.Button(
-            estados,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion
-        ).pack(side="right", padx=3)
-
     # ======================================================
     # FORMATO DE MONEDA
     # ======================================================
@@ -309,7 +296,8 @@ class CotizacionesView:
         para facilitar la lectura de los montos en pesos.
         """
 
-        return "$" + f"{valor:,.0f}".replace(",", ".")
+        from .presentacion import moneda_cl
+        return moneda_cl(valor)
 
     # ======================================================
     # CONSULTA DE COTIZACIONES
@@ -1022,16 +1010,13 @@ class CotizacionesView:
 
         detalle_id = int(seleccion[0])
 
-        cantidad = simpledialog.askfloat(
-            "Editar cantidad",
-            "Ingrese la nueva cantidad:",
-            initialvalue=self.detalles[seleccion[0]][5],
-            minvalue=0.000001,
-            parent=self.ventana
-        )
-
-        # Comprobamos la condición requerida antes de continuar.
-        if cantidad is None:
+        from .presentacion import numero_entrada
+        valor = simpledialog.askstring("Editar cantidad","Nueva cantidad (coma o punto decimal):",
+            initialvalue=str(self.detalles[seleccion[0]][5]),parent=self.ventana)
+        if valor is None:return
+        try:cantidad=numero_entrada(valor,"Cantidad",True,10**9)
+        except ValueError as error:
+            messagebox.showwarning("Cantidad inválida",str(error),parent=self.ventana)
             return
 
         # Controlamos las excepciones que puedan producirse durante la operación.
@@ -1200,9 +1185,11 @@ class CotizacionesView:
             obras = api.obtener_obras()
 
             # Obtenemos totales cotizacion.
-            totales = api.obtener_totales_cotizacion(
-                identificador
-            )
+            datos_aprobacion=api.obtener_cotizacion_completa(identificador)
+            totales=datos_aprobacion["totales"]
+            cabecera=datos_aprobacion["cotizacion"]
+            from datetime import date,timedelta
+            vencida=date.today()>date.fromisoformat(cabecera[3])+timedelta(days=cabecera[4])
 
         except (api.ErrorAPI, ValueError) as error:
 
@@ -1343,10 +1330,12 @@ class CotizacionesView:
 
             obra = obras[posicion]
 
+            aviso_vencida="\n\nAtención: la cotización está vencida." if vencida else ""
+            aviso_cero="\n\nAtención: el costo directo es cero." if totales.get("costo_directo",0)==0 else ""
             aceptar = messagebox.askyesno(
                 "Confirmar aprobación",
-                f"¿Desea aprobar la cotización y "
-                f"traspasarla a la obra {obra[1]}?",
+                f"¿Desea aprobar COT-{identificador:06d} y traspasarla a OBR-{obra[0]:06d} | {obra[1]}?\n"
+                f"Total: {self.moneda(totales['total'])}"+aviso_vencida+aviso_cero,
                 parent=formulario
             )
 
@@ -1363,7 +1352,7 @@ class CotizacionesView:
                 api.cambiar_estado_cotizacion(
                     identificador,
                     "Aprobado",
-                    obra[0]
+                    obra[0], confirmar_vencida=vencida
                 )
 
             except (api.ErrorAPI, ValueError) as error:

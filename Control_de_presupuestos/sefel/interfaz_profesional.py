@@ -18,6 +18,10 @@ ACCIONES = ("guardar","registrar","confirmar","aprobar","emitir","generar",
 
 def confirmar_salida(ventana):
     """Evita descartar una captura parcial al cambiar de módulo o cerrar."""
+    for dialogo in hijos_python(ventana):
+        if isinstance(dialogo,tk.Toplevel) and dialogo.winfo_exists():
+            if not messagebox.askyesno("Formulario abierto","Hay un formulario abierto. ¿Desea cerrar y descartar los cambios?",parent=ventana):return False
+            break
     vista = getattr(ventana, "_vista_sefel", None)
     if vista and vista not in (None,):
         for nombre in ("entrada_partida","entrada_concepto","entrada_monto","entrada_cantidad"):
@@ -98,6 +102,9 @@ def proteger_modal(dialogo):
 def clave_orden(valor):
     """Orden numérico para montos chilenos y texto natural para códigos."""
     texto=str(valor).strip()
+    for formato in ("%Y-%m-%d","%d-%m-%Y"):
+        try:return (0,Decimal(datetime.strptime(texto,formato).toordinal()))
+        except ValueError:pass
     try:
         if texto.startswith("$"):
             numero=Decimal(texto[1:].replace(".","").replace(",",".").strip())
@@ -115,10 +122,20 @@ def ordenar_tabla(tabla,columna,desc=False):
 
 def preparar_widget(evento):
     w=evento.widget
+    if isinstance(w,ttk.Combobox) and not getattr(w,"_rueda_sefel",False):
+        w._rueda_sefel=True
+        w.bind("<MouseWheel>",lambda e:"break",add="+")
     if isinstance(w,ttk.Treeview) and not getattr(w,"_orden_sefel",False):
         w._orden_sefel=True
         for c in w["columns"]:
             w.heading(c,command=lambda c=c:ordenar_tabla(w,c))
+        def copiar_fila(evento=None):
+            seleccion=w.selection()
+            if seleccion:
+                valores=w.item(seleccion[0],"values")
+                w.clipboard_clear();w.clipboard_append("\t".join(map(str,valores)))
+            return "break"
+        w.bind("<Control-c>",copiar_fila,add="+")
     if isinstance(w,tk.Toplevel):
         # Espera a que el formulario termine de construir sus controles.
         w.after_idle(lambda: proteger_modal(w) if w.winfo_exists() and captura_actual(w)==str(w) else None)
@@ -259,7 +276,7 @@ def respaldos(ventana):
     barra=ttk.Frame(d); barra.pack()
     ttk.Button(barra,text="Guardar configuración",command=guardar).pack(side="left",padx=4)
     boton=ttk.Button(barra,text="Crear respaldo ahora",command=crear); boton.pack(side="left",padx=4)
-    ttk.Label(d,text="Para restaurar: cierre las sesiones, detenga el servidor y use Respaldos_SEFEL.bat.",wraplength=520).pack(pady=12)
+    ttk.Label(d,text="Para restaurar: cierre las sesiones, detenga el servidor y ejecute respaldos.py con el entorno Python de SEFEL.",wraplength=520).pack(pady=12)
     mostrar(manejar(d,lambda:api.auth("estado_respaldos")))
 
 def ayuda(ventana):
@@ -280,12 +297,22 @@ def configurar_vista(vista):
     if not isinstance(v,tk.Tk): return
     v._vista_sefel=vista
     anterior=getattr(v,"_menu_sefel",None)
+    identidad=(vista.usuario,vista.rol,api.TOKEN)
+    # El menú nativo pertenece a la sesión y no a una pantalla. Evita que
+    # Windows lo reconstruya al navegar; los permisos se recalculan si cambia
+    # el usuario, rol o token, o si el menú fue retirado al cerrar sesión.
+    if (anterior is not None and anterior.winfo_exists()
+            and getattr(v,"_menu_identidad_sefel",None)==identidad
+            and str(v.cget("menu"))==str(anterior)):
+        return
     menu=tk.Menu(v); v.config(menu=menu); v._menu_sefel=menu
+    v._menu_identidad_sefel=identidad
     if anterior and anterior.winfo_exists(): anterior.destroy()
     def inicio():
         if confirmar_salida(v):
             from .main_view import MainView
-            MainView(v,vista.usuario,vista.rol)
+            actual=v._vista_sefel
+            MainView(v,actual.usuario,actual.rol)
     menu.add_command(label="Inicio / Obras",command=inicio)
     cuenta=tk.Menu(menu,tearoff=False); cuenta.add_command(label="Cambiar contraseña (opcional)",command=lambda:mi_clave(v))
     menu.add_cascade(label="Mi cuenta",menu=cuenta)
@@ -302,7 +329,8 @@ def configurar_vista(vista):
 
 def indicar(v,estado):
     if isinstance(v,tk.Tk) and getattr(v,"_estado_menu",None):
-        v._estado_menu.entryconfigure("end",label=estado)
+        if v._estado_menu.winfo_exists() and v._estado_menu.entrycget("end","label") != estado:
+            v._estado_menu.entryconfigure("end",label=estado)
 
 def validar_en_campo(campo, comprobador):
     """Retroalimentación inmediata; guardar siempre vuelve a validar."""
@@ -342,3 +370,45 @@ def validar_formulario(campos, reglas):
             campo.focus_set()
             raise
     return datos
+
+def calendario_fecha(padre, inicial):
+    """Calendario español sin dependencia adicional; gastos hasta hoy."""
+    import calendar
+    from datetime import date
+    from .validaciones import fecha_gasto
+    hoy=date.today()
+    try: base=datetime.strptime(fecha_gasto(inicial),"%d-%m-%Y").date()
+    except ValueError:base=hoy
+    ventana=tk.Toplevel(padre);ventana.title("Seleccionar fecha");ventana.transient(padre);ventana.grab_set()
+    ventana.resizable(False,False)
+    meses=("Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre")
+    anio,mes=base.year,base.month;resultado=[]
+    cuerpo=ttk.Frame(ventana,padding=14);cuerpo.pack()
+    def elegir(dia):
+        resultado.append(date(anio,mes,dia).strftime("%d-%m-%Y"));ventana.destroy()
+    def mover(delta):
+        nonlocal anio,mes
+        total=anio*12+mes-1+delta
+        y,m=divmod(total,12)
+        if date(y,m+1,1)<date(2000,1,1) or date(y,m+1,1)>hoy:return
+        anio,mes=y,m+1;mostrar()
+    def mostrar():
+        for w in cuerpo.winfo_children():w.destroy()
+        ttk.Button(cuerpo,text="‹",width=4,command=lambda:mover(-1)).grid(row=0,column=0)
+        ttk.Label(cuerpo,text=f"{meses[mes-1]} {anio}",font=("Segoe UI",11,"bold")).grid(row=0,column=1,columnspan=5)
+        ttk.Button(cuerpo,text="›",width=4,command=lambda:mover(1)).grid(row=0,column=6)
+        for i,d in enumerate(("Lu","Ma","Mi","Ju","Vi","Sá","Do")):ttk.Label(cuerpo,text=d).grid(row=1,column=i,pady=4)
+        for i,semana in enumerate(calendar.monthcalendar(anio,mes),2):
+            for j,d in enumerate(semana):
+                if d:ttk.Button(cuerpo,text=str(d),width=4,command=lambda d=d:elegir(d),state="normal" if date(anio,mes,d)<=hoy else "disabled").grid(row=i,column=j,padx=1,pady=1)
+        ttk.Button(cuerpo,text="Cancelar",command=ventana.destroy).grid(row=9,column=0,columnspan=7,pady=8)
+    ventana.bind("<Escape>",lambda e:ventana.destroy());mostrar();padre.wait_window(ventana)
+    return resultado[0] if resultado else None
+
+def advertir_similar(padre,nombre,registros,indice,excluir=None,etiqueta="registro"):
+    """Advertencia, no restricción: dos obras pueden tener el mismo nombre."""
+    from .validaciones import clave_texto
+    if any(r[0]!=excluir and clave_texto(r[indice])==clave_texto(nombre) for r in registros):
+        return messagebox.askyesno("Nombre existente",
+            f"Ya hay un {etiqueta} con un nombre similar. ¿Desea continuar?",parent=padre)
+    return True

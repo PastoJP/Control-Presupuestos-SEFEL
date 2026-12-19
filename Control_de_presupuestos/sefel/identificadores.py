@@ -2,7 +2,12 @@
 from .database import obtener_conexion
 TABLAS = {"obras":"OBR", "recursos":"REC", "partidas":"PAR", "presupuestos":"PRE", "cotizaciones":"COT", "gastos":"GAS"}
 def preparar_codigos():
+    """Agrega códigos a tablas existentes, índices únicos y disparadores sin borrar las referencias anteriores."""
     with obtener_conexion() as c:
+        from .relaciones_gastos import preparar
+        preparar(c)
+        from .idempotencia import preparar as preparar_comprobantes
+        preparar_comprobantes(c)
         for tabla,prefijo in TABLAS.items():
             columnas = {r[1] for r in c.execute(f"PRAGMA table_info({tabla})")}
             if "codigo_registro" not in columnas:
@@ -17,5 +22,6 @@ def preparar_codigos():
         c.execute("CREATE UNIQUE INDEX IF NOT EXISTS ux_apu_codigo ON partidas(codigo_apu)")
         c.execute("CREATE TRIGGER IF NOT EXISTS codigo_apu_partida AFTER INSERT ON partidas BEGIN UPDATE partidas SET codigo_apu=printf('APU-%06d',NEW.id) WHERE id=NEW.id; END")
 def obtener_codigos():
+    """Consulta la relación entre ID interno, código visible y código APU."""
     with obtener_conexion() as c:
         return {t:c.execute(f"SELECT id,codigo_registro FROM {t} ORDER BY id DESC").fetchall() for t in TABLAS} | {"apu":c.execute("SELECT id,codigo_apu FROM partidas ORDER BY id DESC").fetchall()}

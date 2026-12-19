@@ -43,8 +43,9 @@ class CompareView:
 
         self.ids_obras = {}
 
-        self.limpiar()
-        self.crear_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.crear_interfaz()
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.filtrar_comparacion())
 
@@ -58,7 +59,7 @@ class CompareView:
 
         # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
         cuerpo.pack(fill="both", expand=True)
@@ -69,7 +70,7 @@ class CompareView:
     # Creamos barra superior.
     def crear_barra_superior(self):
         barra = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -94,112 +95,9 @@ class CompareView:
 
     # Creamos menu.
     def crear_menu(self, cuerpo):
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=170
-        )
-        menu.pack(side="left", fill="y")
-        menu.pack_propagate(False)
-
-        tk.Label(
-            menu,
-            text="MENÚ PRINCIPAL",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8, "bold")
-        ).pack(anchor="w", padx=20, pady=(20, 10))
-
-        # Define las opciones disponibles en el menú lateral
-        # del módulo de comparación de costos.
-        #
-        # Se agrega Recursos para permitir acceder al
-        # catálogo sin necesidad de regresar a Obras.
-        #
-        # None indica que Comparar costos es la pantalla
-        # que se encuentra actualmente abierta.
-
-        opciones = [
-            ("Obras", self.ir_obras),
-            ("Recursos", self.ir_recursos),
-            ("Partidas", self.ir_partidas),
-            ("APU", self.ir_apu),
-            ("Presupuestos", self.ir_presupuestos),
-            ("Gastos", self.ir_gastos),
-            ("Comparar costos", None),
-            ("Reportes", self.ir_reportes)
-        ]
-
-        for texto, comando in opciones:
-            seleccionado = texto == "Comparar costos"
-
-            tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg="#F8E5E5" if seleccionado else COLOR_BLANCO,
-                fg=COLOR_TEXTO,
-                relief="flat",
-                anchor="w",
-                padx=20,
-                pady=8,
-                font=FUENTE_NORMAL_NEGRITA if seleccionado else FUENTE_NORMAL
-            ).pack(fill="x")
-
-        # ==================================================
-        # INFORMACIÓN DEL USUARIO Y CIERRE DE SESIÓN
-        # ==================================================
-
-        # Crea un espacio expandible para mantener
-        # la información del usuario en la parte inferior
-        # del menú lateral.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_BLANCO
-        ).pack(fill="both", expand=True)
-
-        # Línea divisoria que separa la navegación
-        # de la información de la sesión actual.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_LINEA,
-            height=1
-        ).pack(fill="x", padx=15)
-
-        # Muestra el nombre del usuario conectado
-        # para identificar quién utiliza el sistema.
-
-        tk.Label(
-            menu,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8)
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 5)
-        )
-
-        # Permite cerrar la sesión directamente desde
-        # el módulo de comparación de costos.
-
-        tk.Button(
-            menu,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion,
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO,
-            relief="flat",
-            font=("Arial", 8, "bold"),
-            cursor="hand2"
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=(0, 20)
-        )
+        """Construye la navegación común y resalta Comparar costos."""
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Comparar costos")
 
     # Creamos contenido.
     def crear_contenido(self, cuerpo):

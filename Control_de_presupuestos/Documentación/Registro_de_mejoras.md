@@ -779,3 +779,48 @@ Se validó el funcionamiento simultáneo de los usuarios, la sincronización de 
 - Las leyes sociales del ejemplo se representan mediante costos asociados a mano de obra.
 
 **Estado:** Implementado y validado mediante pruebas locales.
+
+
+## SEFEL 3.1.4
+
+- Menú lateral compartido por las nueve vistas; Cotizaciones ya no depende de Obras.
+- Se conserva el rol y la sesión, y se retira navegación duplicada.
+- Documentación del código y de actualización GitHub.
+- Regresión automatizada: 119 pruebas aprobadas, incluyendo siete de navegación. Prueba gráfica Windows pendiente.
+
+## 3.1.5 — Distribución revisada
+- Instalación transparente desde código fuente, versiones y hashes de dependencias,
+  sin creación automática de accesos ni ejecución de PowerShell.
+- Se mantiene el comportamiento de la aplicación. Validación final en Windows y
+  análisis por Bitdefender pendientes.
+
+## 3.1.6 — Experiencia de instalación
+- Preparación del instalador de distribución convencional para facilitar
+  el uso por clientes sin terminal. Se conserva el asistente gráfico original.
+- Se añaden comprobaciones de cancelación y fallos sin presentar falsos éxitos.
+- Pendiente generación y validación del instalador en Windows.
+
+
+## 3.1.6 — Limpieza y apertura al finalizar
+- Retiro del proyecto Inno Setup y de su guía de compilación.
+- Casilla opcional «Abrir SEFEL al finalizar», disponible tras el éxito,
+  desmarcada inicialmente. Finalizar abre el selector solamente si se marca.
+- Se conserva el ejecutable original, los módulos de negocio y la base.
+- 145 pruebas automatizadas aprobadas. Prueba Windows y revisión de la
+  detección Bitdefender aún pendientes.
+
+
+## 3.1.6 — Candidata de revisión de arranque
+- Corrección de comprobación de permisos privados y rechazo seguro de
+  carpetas existentes sin permisos válidos.
+- Diagnóstico de etapas, límite de espera, panel único y cierre de servicios.
+- Pruebas simuladas nuevas; se conserva el código y la base de demostración.
+- Se retira el ejecutable señalado de esta entrega de revisión. Pendiente
+  veredicto Bitdefender, pruebas NTFS y distribución Windows validada.
+
+
+## 3.1.6 — Variante de instalación BAT (19/12/2026)
+
+- Instalar.bat vuelve a ser la entrada de doble clic; conserva asistente, apertura opcional y selector.
+- Se integra inicio_sefel.py en la carpeta funcional. Se conservan las reglas de negocio y el arranque revisado.
+- No incluye binarios propios, ISS ni PowerShell. La detección previa sigue pendiente de revisión y las pruebas reales de Windows siguen pendientes.

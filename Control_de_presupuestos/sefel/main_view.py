@@ -32,8 +32,9 @@ class MainView:
         self.usuario = usuario
         self.rol = rol
 
-        self.limpiar_ventana()
-        self.crear_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.crear_interfaz()
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.filtrar_obras())
 
@@ -50,7 +51,7 @@ class MainView:
     # Creamos barra superior.
     def crear_barra_superior(self):
         barra_superior = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -89,7 +90,7 @@ class MainView:
     # Creamos cuerpo.
     def crear_cuerpo(self):
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
 
@@ -103,145 +104,9 @@ class MainView:
 
     # Creamos menu lateral.
     def crear_menu_lateral(self, cuerpo):
-
-        # Creamos el contenedor (menu).
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=170
-        )
-
-        menu.pack(
-            side="left",
-            fill="y"
-        )
-
-        menu.pack_propagate(False)
-
-        # Creamos la etiqueta (titulo menu).
-        titulo_menu = tk.Label(
-            menu,
-            text="MENÚ PRINCIPAL",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8, "bold")
-        )
-
-        titulo_menu.pack(
-            anchor="w",
-            padx=20,
-            pady=(20, 10)
-        )
-
-
-        # Define los módulos disponibles en el menú lateral.
-        # Administración y Gerencia pueden acceder a las
-        # mismas pantallas, pero cada módulo restringe sus
-        # operaciones según el rol del usuario.
-        #
-        # Recursos permite acceder al catálogo centralizado
-        # de materiales, mano de obra, equipos y herramientas.
-
-        opciones = [
-            ("Obras", None),
-            ("Recursos", self.ir_recursos),
-            ("Partidas", self.ir_partidas),
-            ("APU", self.ir_apu),
-            ("Presupuestos", self.ir_presupuestos),
-            ("Cotizaciones", self.ir_cotizaciones),
-            ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion),
-            ("Reportes", self.ir_reportes)
-        ]
-
-
-        for texto, comando in opciones:
-
-            bg = "#F8E5E5" if texto == "Obras" else COLOR_BLANCO
-
-            fuente = (
-                FUENTE_NORMAL_NEGRITA
-                if texto == "Obras"
-                else FUENTE_NORMAL
-            )
-
-            # Creamos el botón (boton).
-            boton = tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg=bg,
-                fg=COLOR_TEXTO,
-                activebackground="#F8E5E5",
-                relief="flat",
-                anchor="w",
-                font=fuente,
-                padx=20,
-                pady=8
-            )
-
-            boton.pack(
-                fill="x"
-            )
-
-        # Creamos el contenedor (espacio).
-        espacio = tk.Frame(
-            menu,
-            bg=COLOR_BLANCO
-        )
-
-        espacio.pack(
-            fill="both",
-            expand=True
-        )
-
-        # Creamos el contenedor (linea).
-        linea = tk.Frame(
-            menu,
-            bg=COLOR_LINEA,
-            height=1
-        )
-
-        linea.pack(
-            fill="x",
-            padx=15
-        )
-
-        # Creamos la etiqueta (usuario).
-        usuario = tk.Label(
-            menu,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8)
-        )
-
-        usuario.pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 5)
-        )
-
-        # Botón que permite finalizar la sesión actual
-        # desde la pantalla principal de Obras.
-        #
-        # Utilizamos tk.Button para mantener el mismo
-        # diseño y funcionamiento que en los demás módulos.
-
-        tk.Button(
-            menu,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion,
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO,
-            relief="flat",
-            font=("Arial", 8, "bold"),
-            cursor="hand2"
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=(0, 20)
-        )
+        """Construye la navegación común y resalta Obras."""
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Obras")
 
     # Creamos contenido principal.
     def crear_contenido_principal(self, cuerpo):

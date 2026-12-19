@@ -17,7 +17,7 @@ class Validaciones(probar_actualizacion.Pruebas):
     def test_firma(self):
         for args in [[0,1,2],[1,1,-2],[1,1,'NaN']]:
             with self.assertRaises(v.ErrorValidacion): v.argumentos(db.agregar_recurso_apu,args,{})
-        self.assertEqual(v.argumentos(db.agregar_obra,['  Obra  ',''],{})[0],('Obra',''))
+        self.assertEqual(v.argumentos(db.agregar_obra,['  Obra  ',''],{})[0],('Obra','',None))
     def test_rollback(self):
         d=dict(obra='Rollback',cliente='Cliente',gg=12,utilidad=15,partidas=[dict(nombre='Partida',unidad='m2',cantidad=2,recursos=[dict(id=999999,cantidad=1)])])
         with db.obtener_conexion() as c: antes=c.execute('SELECT count(*) FROM obras').fetchone()[0]

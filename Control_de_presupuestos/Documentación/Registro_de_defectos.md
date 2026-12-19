@@ -439,3 +439,20 @@ La incidencia se solucionó utilizando la dirección 127.0.0.1 y las rutas corre
 | CP-017: WinError 32 al reemplazar/eliminar restauracion_temporal.db | Cierre determinista de conexiones, temporal único, verificación y reemplazo atómico con copia previa. | Implementada; pendiente repetir CP-017 en Windows 11. |
 | CP-018: título «Sin conexión» persistente | Separación entre sesión inválida y fallo de red; actualización del título y nuevo intento de actualización. | Implementada; pendiente prueba manual. |
 | CP-019 y CP-020: botones del asistente y mensaje de campo vacío | Botones con colores definidos, confirmación de cancelación y mensajes específicos. | Implementada; pendiente prueba visual. |
+
+
+## Incidencia 3.1.4 — Cotizaciones desaparece del menú
+
+**Detectada:** el usuario observó que Cotizaciones estaba disponible en Obras pero no en las demás vistas.
+**Causa:** menús independientes con listas inconsistentes.
+**Corrección:** catálogo y constructor común en navegación; inclusión en Cotizaciones y Reportes.
+**Estado:** corregido por código y pruebas de regresión; confirmación gráfica Windows pendiente.
+
+## Incidencia 3.1.5 — Bloqueo de seguridad de las versiones anteriores
+
+Bitdefender mostró cuarentena de varios archivos y la detección de comportamiento
+SuspiciousBehavior.E6D6CCD51547D16B. No se ha confirmado ni descartado una amenaza
+real. Se retiraron los lanzadores propios y se preparó una distribución fuente
+con instalación explícita y dependencias verificables. Ver Integracion_final/
+12_revision_seguridad_315.md. **Estado: abierta; pendiente de análisis en Windows
+y revisión por el antivirus.** No se deben crear exclusiones para resolverla.

@@ -26,7 +26,9 @@ class ReportesView:
         self.usuario = usuario
         self.rol = rol
 
-        self.construir_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.construir_interfaz()
         # Mantiene activa la sesión y el indicador de red también en Reportes.
         from .sincronizacion import iniciar
         iniciar(self, lambda: None)
@@ -38,16 +40,11 @@ class ReportesView:
 
     def construir_interfaz(self):
 
-        # Limpiamos el contenido anterior de la ventana.
-
-        for widget in self.ventana.winfo_children():
-            widget.destroy()
-
-        self.ventana.configure(bg=COLOR_FONDO)
+        self.contenedor.configure(bg=COLOR_FONDO)
 
         # Creamos el contenedor (cabecera).
         cabecera = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL
         )
 
@@ -65,64 +62,19 @@ class ReportesView:
             pady=15
         )
 
-        tk.Button(
-            cabecera,
-            text="Volver a presupuestos",
-            command=self.volver
-        ).pack(
-            side="right",
-            padx=15
-        )
-
         # Contenedor principal que divide la interfaz
         # entre el menú lateral y el área de reportes.
 
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
 
         cuerpo.pack(fill="both", expand=True)
 
-        # Menú lateral de navegación.
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=190
-        )
-
-        menu.pack(side="left", fill="y")
-        menu.pack_propagate(False)
-
-        opciones_menu = [
-            ("Obras", self.ir_obras),
-            ("Recursos", self.ir_recursos),
-            ("Partidas", self.ir_partidas),
-            ("APU", self.ir_apu),
-            ("Presupuestos", self.volver),
-            ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion),
-            ("Reportes", None)
-        ]
-
-        for texto, comando in opciones_menu:
-
-            seleccionado = texto == "Reportes"
-
-            tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg=COLOR_SELECCION if seleccionado else COLOR_BLANCO,
-                fg=COLOR_PRINCIPAL if seleccionado else COLOR_TEXTO,
-                activebackground=COLOR_SELECCION,
-                font=FUENTE_NORMAL,
-                relief="flat",
-                anchor="w",
-                cursor="hand2",
-                padx=15,
-                pady=10
-            ).pack(fill="x", padx=5, pady=2)
+        # El catálogo común mantiene las nueve opciones, incluida Cotizaciones.
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Reportes")
 
         # Área derecha donde se muestran los cinco reportes.
         contenido = tk.Frame(
@@ -259,34 +211,6 @@ class ReportesView:
                 padx=15
             )
 
-        # Barra inferior para mantener disponible
-        # el cierre de sesión desde este módulo.
-
-        pie = tk.Frame(
-            self.ventana,
-            bg=COLOR_FONDO
-        )
-
-        pie.pack(
-            fill="x",
-            padx=20,
-            pady=10
-        )
-
-        tk.Label(
-            pie,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_FONDO,
-            font=FUENTE_NORMAL
-        ).pack(side="left")
-
-        tk.Button(
-            pie,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion
-        ).pack(side="right")
-
-
     # ======================================================
     # PROCEDIMIENTO GENERAL DE EXPORTACIÓN
     # ======================================================
@@ -317,7 +241,7 @@ class ReportesView:
             funcion(ruta, *argumentos)
         except ModuleNotFoundError:
             messagebox.showerror("Dependencia de reportes",
-                "Falta una dependencia. Cierre SEFEL y ejecute Instalar.bat antes de exportar.",
+                "Falta una dependencia. Cierre SEFEL y repita la preparación de dependencias antes de exportar.",
                 parent=self.ventana)
             return
         except PermissionError:
@@ -339,7 +263,16 @@ class ReportesView:
                 "No se pudo completar la exportación. Intente con otro formato o revise el registro de aplicación.",
                 parent=self.ventana)
             return
-        messagebox.showinfo("Reportes", "Reporte generado correctamente.", parent=self.ventana)
+        # Ofrecer apertura solo en la interfaz real de Windows, no al ejecutar pruebas.
+        import os
+        if hasattr(os,"startfile") and isinstance(self.ventana,tk.Misc):
+            if messagebox.askyesno("Reporte generado",f"Guardado correctamente en:\n{ruta}\n\n¿Desea abrir el archivo?",parent=self.ventana):
+                try:
+                    os.startfile(ruta)
+                except OSError:
+                    messagebox.showwarning("Reporte guardado","No se pudo abrir automáticamente. El archivo se guardó correctamente.",parent=self.ventana)
+        else:
+            messagebox.showinfo("Reportes", "Reporte generado correctamente.", parent=self.ventana)
 
 
     # ======================================================

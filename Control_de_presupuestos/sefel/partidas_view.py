@@ -60,8 +60,9 @@ class PartidasView:
 
         self.partidas = {}
 
-        self.limpiar()
-        self.crear_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.crear_interfaz()
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_partidas())
 
@@ -83,7 +84,7 @@ class PartidasView:
 
         # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
 
@@ -102,7 +103,7 @@ class PartidasView:
         # Conserva el diseño de las pantallas anteriores.
 
         barra = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -131,106 +132,9 @@ class PartidasView:
     # ==================================================
 
     def crear_menu(self, cuerpo):
-
-        # Permite navegar entre los diferentes módulos
-        # sin necesidad de volver a iniciar sesión.
-
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=170
-        )
-
-        menu.pack(side="left", fill="y")
-        menu.pack_propagate(False)
-
-        tk.Label(
-            menu,
-            text="MENÚ PRINCIPAL",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8, "bold")
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(20, 10)
-        )
-
-        # Cada opción contiene el nombre del módulo
-        # y la función encargada de abrir su pantalla.
-        # Partidas utiliza None porque ya está abierto.
-
-        opciones = [
-            ("Obras", self.ir_obras),
-            ("Recursos", self.ir_recursos),
-            ("Partidas", None),
-            ("APU", self.ir_apu),
-            ("Presupuestos", self.ir_presupuestos),
-            ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion),
-            ("Reportes", self.ir_reportes)
-        ]
-
-        for texto, comando in opciones:
-
-            # Resalta visualmente el módulo seleccionado.
-
-            seleccionado = texto == "Partidas"
-
-            tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg=COLOR_SELECCION if seleccionado else COLOR_BLANCO,
-                fg=COLOR_TEXTO,
-                activebackground=COLOR_SELECCION,
-                relief="flat",
-                anchor="w",
-                padx=20,
-                pady=8,
-                font=FUENTE_NORMAL_NEGRITA if seleccionado else FUENTE_NORMAL
-            ).pack(fill="x")
-
-        # Mantiene los datos del usuario y el botón
-        # de cierre de sesión al final del menú.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_BLANCO
-        ).pack(fill="both", expand=True)
-
-        tk.Frame(
-            menu,
-            bg=COLOR_LINEA,
-            height=1
-        ).pack(fill="x", padx=15)
-
-        tk.Label(
-            menu,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8)
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 5)
-        )
-
-        tk.Button(
-            menu,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion,
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO,
-            relief="flat",
-            font=("Arial", 8, "bold"),
-            cursor="hand2"
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=(0, 20)
-        )
+        """Construye la navegación común y resalta Partidas."""
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Partidas")
 
     # ==================================================
     # CONTENIDO PRINCIPAL
@@ -352,6 +256,7 @@ class PartidasView:
         self.filtro_estado.set(FILTROS.get("partidas_estado","Todos los estados"))
         self.filtro_estado.pack(anchor="w",pady=(0,5))
         self.filtro_estado.bind("<<ComboboxSelected>>", self.filtrar_partidas)
+        ttk.Button(panel,text="Limpiar filtros",command=lambda:(self.entrada_busqueda.delete(0,tk.END),self.filtro_estado.set("Todos los estados"),self.cargar_partidas())).pack(anchor="w",pady=(0,5))
 
     # Filtramos partidas.
     def filtrar_partidas(self, event=None):
@@ -793,6 +698,12 @@ class PartidasView:
                 # modifica sus datos mediante su ID.
                 # De lo contrario, registra una nueva.
 
+                from .interfaz_profesional import advertir_similar
+                if not advertir_similar(formulario,nombre,obtener_partidas(),2,
+                        excluir=partida[0] if partida else None,etiqueta="partida"):
+                    return
+                if partida and (nombre,descripcion,unidad)==(partida[2],partida[3],partida[4]):
+                    messagebox.showinfo("Partida","No hay cambios para guardar.",parent=formulario);return
                 if partida:
 
                     resultado = actualizar_partida(

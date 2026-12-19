@@ -11,6 +11,7 @@ from sefel import cliente_api as api
 
 
 def configurar_registro():
+    """Configura un registro local de fallos para diagnosticar problemas sin mostrar trazas al usuario."""
     logger = logging.getLogger("sefel.cliente")
     logger.setLevel(logging.ERROR)
     if not logger.handlers:
@@ -27,6 +28,7 @@ def configurar_registro():
 
 
 def main():
+    """Crea la ventana Tk principal, configura el manejo de errores y comienza por el acceso."""
     logger = configurar_registro()
     ventana = tk.Tk()
     ventana.minsize(850, 560)
@@ -36,6 +38,7 @@ def main():
     ventana.bind_all("<ButtonPress>", lambda e: api.registrar_actividad(), add="+")
 
     def error(tipo, valor, traza):
+        """Registra la clase de excepción y presenta un aviso controlado; evita exponer detalles internos."""
         if isinstance(valor, api.ErrorAPI):
             messagebox.showerror("Comunicación SEFEL", str(valor), parent=ventana)
         else:
@@ -48,6 +51,7 @@ def main():
     ventana.report_callback_exception = error
 
     def cerrar():
+        """Comprueba si el usuario desea descartar cambios, intenta liberar su sesión y cierra la ventana."""
         if not confirmar_salida(ventana):
             return
         try:

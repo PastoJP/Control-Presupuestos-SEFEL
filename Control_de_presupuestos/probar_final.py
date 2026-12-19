@@ -170,9 +170,10 @@ class ValidacionInteraccion(unittest.TestCase):
     def test_decimales_y_notacion_ambigua(self):
         from sefel.presentacion import numero_entrada
         from sefel.validaciones import ErrorValidacion
-        for valor in ("1.234,5","1,234.5","1e6","1_000","NaN","Infinity","-3","1 000"):
+        for valor in ("1,234.5","1e6","1_000","NaN","Infinity","-3","1 000"):
             with self.subTest(valor=valor),self.assertRaises(ErrorValidacion):
                 numero_entrada(valor,"Precio")
+        self.assertEqual(numero_entrada("1.234,5","Precio"),1234.5)
         self.assertEqual(numero_entrada("12,75","Precio"),12.75)
         self.assertEqual(numero_entrada("12.75","Precio"),12.75)
     def test_focus_en_primer_campo_invalido(self):

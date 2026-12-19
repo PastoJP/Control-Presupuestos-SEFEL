@@ -10,34 +10,41 @@ import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import json
+from conexion_inicio import preparar_conexion, ErrorArranque
 
 ROOT=Path(__file__).resolve().parent
 CONFIG=Path(os.environ.get("LOCALAPPDATA",Path.home()))/"SEFEL"/"conexion.json"
 
 def direccion_local():
     # Consulta las interfaces sin enviar tráfico de aplicación.
+    """Busca una IPv4 de la máquina sin enviar datos de aplicación a otros servicios."""
     try:
         return next(a for a in socket.gethostbyname_ex(socket.gethostname())[2] if not a.startswith(("127.","169.254.")))
     except (OSError,StopIteration):
         return "127.0.0.1"
 
 def main():
+    """Presenta las opciones de conexión para iniciar el servidor o conectarse como cliente."""
     servidor="--cliente" not in sys.argv
-    v=tk.Tk(); v.title("SEFEL | Conexión segura"); v.geometry("600x410"); v.resizable(True,False)
+    v=tk.Tk(); v.title("SEFEL | Conexión segura"); v.geometry("600x440"); v.resizable(True,False)
     tk.Label(v,text="SEFEL",bg="#C62828",fg="white",font=("Arial",22,"bold"),pady=14).pack(fill="x")
     ttk.Label(v,text="Iniciar servidor central" if servidor else "Conectar a servidor existente",font=("Arial",16,"bold")).pack(pady=(18,8))
     ttk.Label(v,text="Los datos se guardan en este PC servidor." if servidor else "Conéctese al PC que guarda la base central.",wraplength=540).pack()
     config={}
-    try: config=json.loads(CONFIG.read_text(encoding="utf-8"))
+    try:
+        datos=json.loads(CONFIG.read_text(encoding="utf-8"))
+        if isinstance(datos,dict):
+            config={k:v for k,v in datos.items() if isinstance(v,str)}
     except (OSError,ValueError): pass
     host=tk.StringVar(value=direccion_local() if servidor else config.get("host","127.0.0.1"))
     cert=tk.StringVar(value=str(ROOT/"certificado_SEFEL.pem") if servidor else config.get("cert",str(ROOT/"certificado_SEFEL.pem")))
-    red=tk.BooleanVar(value=servidor and host.get()!="127.0.0.1")
+    red=tk.BooleanVar(value=False)
     ttk.Label(v,text="Dirección IPv4 del servidor").pack(pady=(14,2))
     entrada=ttk.Entry(v,textvariable=host,width=32); entrada.pack()
     if servidor:
         ttk.Checkbutton(v,text="Permitir conexión desde otros computadores de la red",variable=red).pack(pady=8)
-        ttk.Label(v,text="Para configurar las cuentas iniciales, ingrese en este mismo PC.",wraplength=520).pack()
+        ttk.Label(v,text="Las cuentas de demostración solo se admiten en el PC servidor.",wraplength=520).pack()
+        ttk.Label(v,text="Se abrirá la consola del servidor. Déjela abierta durante el uso.",wraplength=520).pack(pady=(4,0))
     else:
         fila=ttk.Frame(v); fila.pack(pady=12)
         ttk.Entry(fila,textvariable=cert,width=53).pack(side="left")
@@ -47,6 +54,7 @@ def main():
     progreso=ttk.Progressbar(v,mode="indeterminate",length=380); progreso.pack(pady=5)
     cola=queue.Queue()
     def iniciar():
+        """Valida dirección y certificado, prepara el entorno e inicia la conexión con los tres servicios."""
         try:
             ip=str(ipaddress.IPv4Address(host.get().strip()))
             if ip=="0.0.0.0" or ipaddress.ip_address(ip).is_multicast: raise ValueError()
@@ -61,29 +69,28 @@ def main():
         env["SEFEL_BIND"]="0.0.0.0" if servidor and red.get() else "127.0.0.1"
         boton.configure(state="disabled"); progreso.start(12); mensaje.set("Comprobando autenticación, catálogo y gestión...")
         def trabajo():
+            """Comprueba los servicios y solo abre la aplicación cuando todos responden correctamente."""
             try:
-                # Comprueba si ya existe un servidor de esta instalación.
-                flags=getattr(subprocess,"CREATE_NO_WINDOW",0)
-                cmd=[sys.executable,"-c","from verificar_servicios import verificar_servicio; import sys; sys.exit(0 if all(verificar_servicio(p) for p in (8000,8001,8002)) else 1)"]
-                listo=subprocess.run(cmd,cwd=ROOT,env=env,capture_output=True,creationflags=flags).returncode==0
-                if servidor and not listo:
-                    subprocess.Popen([sys.executable,"iniciar_servidor.py"],cwd=ROOT,env=env,creationflags=getattr(subprocess,"CREATE_NEW_CONSOLE",0))
+                # Comprobación HTTPS en el propio lanzador: valida los tres
+                # estados en una misma ronda y no ignora el cierre del supervisor.
+                listo=preparar_conexion(env, servidor, ROOT)
                 if not listo:
-                    listo=subprocess.run([sys.executable,"verificar_servicios.py"],cwd=ROOT,env=env,capture_output=True,creationflags=flags).returncode==0
-                if not listo:
-                    cola.put((False,"No se verificaron los tres servicios. Compruebe la consola del servidor, IP, certificado y red.")); return
+                    cola.put((False,"No se verificaron los tres servicios. Compruebe la consola y servidor_inicio.log, IP, certificado y red.")); return
                 if not servidor:
                     try:
                         CONFIG.parent.mkdir(parents=True,exist_ok=True)
                         CONFIG.write_text(json.dumps({"host":ip,"cert":cert_ruta}),encoding="utf-8")
                     except OSError: pass
-                pythonw=Path(sys.executable).with_name("pythonw.exe")
-                subprocess.Popen([str(pythonw if pythonw.exists() else sys.executable),"app.py"],cwd=ROOT,env=env)
+                # Conserva el intérprete escogido por el usuario; no cambia a otro ejecutable.
+                subprocess.Popen([sys.executable,str(ROOT/"app.py")],cwd=ROOT,env=env)
                 cola.put((True,"Conexión verificada. Abriendo SEFEL..."))
+            except ErrorArranque as error:
+                cola.put((False,str(error)))
             except OSError:
-                cola.put((False,"No fue posible iniciar el programa. Revise la instalación."))
+                cola.put((False,"No fue posible iniciar el programa. Revise la instalación. Si hay una alerta de seguridad, deténgase."))
         cert_ruta=cert.get()
         def revisar():
+            """Actualiza el estado de conexión en el hilo gráfico y permite reintentar si falla."""
             try: ok,m=cola.get_nowait()
             except queue.Empty: v.after(150,revisar);return
             progreso.stop(); mensaje.set(m)

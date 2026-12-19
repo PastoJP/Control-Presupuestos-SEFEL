@@ -8,6 +8,7 @@ from .presentacion import numero_entrada, coincide_busqueda, moneda_cl
 
 class Asistente:
     def __init__(self, padre, actualizar):
+        """Inicializa el borrador de la obra y mantiene una referencia para actualizar la pantalla al guardar."""
         self.w=tk.Toplevel(padre); self.w.title('SEFEL | Nueva obra guiada'); self.w.geometry('900x650'); self.w.minsize(740,560); self.w.configure(bg='#F4F5F7'); self.w.transient(padre); self.w.grab_set()
         self.actualizar=actualizar; self.paso=0; self.partidas=[]
         self.guardando = False
@@ -17,12 +18,14 @@ class Asistente:
         self.mostrar()
     # Estilos locales: no alteran las demás pantallas del sistema.
     def estilos(self):
+        """Centraliza los colores y la apariencia del asistente."""
         st=ttk.Style(self.w)
         st.configure('Guia.TFrame',background='#FFFFFF')
         st.configure('Guia.TLabel',background='#FFFFFF',foreground='#26313D',font=('Segoe UI',10))
         st.configure('Guia.TEntry',padding=9,font=('Segoe UI',11))
         st.configure('Guia.TButton',padding=(12,8),font=('Segoe UI',10))
     def cancelar(self):
+        """Permite abandonar el borrador con confirmación sin grabar datos parciales."""
         if self.guardando:
             return
         if self.partidas or any(self.datos[k].get().strip() for k in ("obra","descripcion","cliente")):
@@ -32,6 +35,7 @@ class Asistente:
 
     def boton(self, padre, texto_boton, accion):
         # Tk clásico evita estilos nativos que ocultaban el texto del botón.
+        """Construye los botones de acción con el estilo compartido del asistente."""
         return tk.Button(padre, text=texto_boton, command=accion,
                          bg="#F8E5E5", fg="#A51F1F", activebackground="#EBCACA",
                          activeforeground="#171717", relief="flat",
@@ -39,9 +43,11 @@ class Asistente:
                          cursor="hand2")
 
     def campo(self, padre, etiqueta, variable):
+        """Presenta un campo de captura vinculado a una variable de Tkinter."""
         ttk.Label(padre,text=etiqueta,style='Guia.TLabel').pack(anchor='w',pady=(16,6))
         ttk.Entry(padre,textvariable=variable,style='Guia.TEntry',font=('Segoe UI',11)).pack(fill='x')
     def mostrar(self):
+        """Construye la sección actual y mantiene visible el avance mediante nombres de actividades."""
         for w in self.w.winfo_children(): w.destroy()
         self.estilos()
         titulos=['Obra','Partidas','APU','Cantidades','Cotización','Revisión']
@@ -84,8 +90,9 @@ class Asistente:
         else:
             directo=sum(p['cantidad']*(p.get('precio',0) if p.get('id') else sum(r['cantidad']*r['precio'] for r in p['recursos'])) for p in self.partidas)
             total=directo*(1+(float(self.datos['gg'].get())+float(self.datos['utilidad'].get()))/100)*1.19
-            ttk.Label(f,style="Guia.TLabel",text=f"Obra: {self.datos['obra'].get()}\nCliente: {self.datos['cliente'].get()}\nPartidas: {len(self.partidas)}\nCosto directo estimado: ${directo:,.0f}\nTotal estimado con IVA: ${total:,.0f}\n\nSe guardará una cotización en elaboración.\nAl aprobarla, seleccione esta obra para traspasar el presupuesto.",justify='left').pack(anchor='w')
+            ttk.Label(f,style="Guia.TLabel",text=f"Obra: {self.datos['obra'].get()}\nCliente: {self.datos['cliente'].get()}\nPartidas: {len(self.partidas)}\nCosto directo estimado: {moneda_cl(directo)}\nTotal estimado con IVA: {moneda_cl(total)}\n\nSe guardará una cotización en elaboración.\nAl aprobarla, seleccione esta obra para traspasar el presupuesto.",justify='left').pack(anchor='w')
     def mover(self,d):
+        """Valida la sección actual antes de avanzar o regresar en el flujo."""
         if self.guardando or not 0 <= self.paso+d <= 5: return
         if d>0:
             if self.paso==0:
@@ -109,6 +116,7 @@ class Asistente:
     def preguntar_numero(self, campo, padre=None, inicial="", positivo=False, maximo=10**12):
         # Mismo formato decimal en todo el asistente; conserva el texto
         # si requiere corregirlo, y permite cancelar sin modificar la lista.
+        """Solicita un valor numérico, valida límites y permite corregir sin perder el formulario."""
         padre = padre or self.w
         while True:
             valor = simpledialog.askstring(campo, campo + " (coma o punto decimal, sin miles)",
@@ -122,6 +130,7 @@ class Asistente:
                 inicial = valor
 
     def seleccion(self):
+        """Obtiene la posición de la partida seleccionada en el borrador."""
         s=self.lista.curselection(); return s[0] if s else None
     def formulario_guiado(self,padre,titulo,especificaciones):
         """Agrupa datos relacionados y conserva los valores ante errores."""
@@ -141,6 +150,7 @@ class Asistente:
         aviso.pack(anchor="w",pady=5)
         iniciales={k:c.get() for k,c in campos.items()}
         def cancelar():
+            """Permite abandonar el borrador con confirmación sin grabar datos parciales."""
             if any(c.get()!=iniciales[k] for k,c in campos.items()) and not messagebox.askyesno(
                     "Descartar cambios","¿Salir sin guardar estos datos?",parent=w): return
             w.destroy()
@@ -161,6 +171,7 @@ class Asistente:
         return resultado[0] if resultado else None
 
     def nueva(self):
+        """Incorpora una partida nueva al borrador sin ejecutar todavía escrituras."""
         if len(self.partidas)>=100: return self.error("Máximo 100 partidas.")
         datos=self.formulario_guiado(self.w,"Nueva partida",[
             ("nombre","Nombre de partida","",(),lambda v:texto(v,"Partida")),
@@ -173,6 +184,7 @@ class Asistente:
         self.partidas.append(dict(nombre=n,unidad=u,cantidad=1,recursos=[]))
         self.mostrar()
     def elegir(self, filas, formato, padre=None):
+        """Muestra un selector consultable de elementos existentes."""
         padre = padre or self.w
         if not filas:
             messagebox.showinfo("Seleccionar", "No hay registros disponibles.", parent=padre)
@@ -222,6 +234,7 @@ class Asistente:
         return resultado[0] if resultado else None
 
     def existente(self):
+        """Agrega una partida existente mediante su referencia y cantidad."""
         try:
             filas = api.obtener_partidas_presupuestables()
         except api.ErrorAPI as error:
@@ -235,11 +248,13 @@ class Asistente:
             self.mostrar()
 
     def quitar(self):
+        """Quita la partida seleccionada del borrador después de confirmar."""
         i=self.seleccion()
         if i is None: return self.error('Seleccione una partida.')
         if not messagebox.askyesno("Quitar partida","¿Quitar esta partida y sus recursos del proyecto?",parent=self.w): return
         self.partidas.pop(i); self.mostrar()
     def cantidad(self):
+        """Permite corregir la cantidad de una partida antes del guardado definitivo."""
         i=self.seleccion()
         if i is None: return self.error('Seleccione una partida.')
         if i is not None:
@@ -249,6 +264,7 @@ class Asistente:
                 self.mostrar()
                 self.lista.selection_set(i)
     def recursos(self):
+        """Construye el editor de consumos del APU de la partida seleccionada."""
         from copy import deepcopy
         i=self.seleccion()
         if i is None:return self.error("Seleccione una partida.")
@@ -302,11 +318,13 @@ class Asistente:
             q=self.preguntar_numero("Consumo",padre=w,inicial=str(borrador[j]["cantidad"]),positivo=True,maximo=10**9)
             if q is not None:borrador[j]["cantidad"]=q;refrescar();l.selection_set(j)
         def quitar():
+            """Quita la partida seleccionada del borrador después de confirmar."""
             if not l.curselection():return messagebox.showwarning("Recursos","Seleccione un recurso para quitar.",parent=w)
             j=l.curselection()[0]
             if messagebox.askyesno("Quitar recurso",f"¿Quitar {borrador[j]['nombre']}?",parent=w):
                 borrador.pop(j);refrescar()
         def cancelar():
+            """Permite abandonar el borrador con confirmación sin grabar datos parciales."""
             if borrador!=p["recursos"] and not messagebox.askyesno("Descartar cambios","¿Descartar las modificaciones de este APU?",parent=w):return
             w.destroy()
         def aplicar():
@@ -322,7 +340,15 @@ class Asistente:
         if self.w.winfo_exists():
             self.w.grab_set();self.mostrar();self.lista.selection_set(i)
     def guardar(self):
+        """Envía el borrador completo al servidor; solo informa éxito tras la respuesta."""
         if self.guardando: return
+        from .interfaz_profesional import advertir_similar
+        try:
+            if not advertir_similar(self.w,self.datos["obra"].get(),api.obtener_obras(),1,etiqueta="obra"):
+                return
+        except api.ErrorAPI as error:
+            self.error(str(error));return
+        if (float(self.datos["gg"].get())>100 or float(self.datos["utilidad"].get())>100) and not messagebox.askyesno("Porcentajes elevados","Los gastos generales o la utilidad superan el 100 %. ¿Continuar?",parent=self.w):return
         self.guardando = True
         self.boton_avanzar.config(state="disabled")
         try:

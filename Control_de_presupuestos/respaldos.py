@@ -91,21 +91,36 @@ def _limpiar(ruta):
 
 def _publicar(temporal, destino):
     # Volcamos la información a disco antes de reemplazar el archivo.
+    """Publica la copia verificada en su destino mediante reemplazo controlado."""
     with temporal.open("rb+") as archivo:
         os.fsync(archivo.fileno())
     # La copia temporal está en el mismo directorio que el destino.
     os.replace(temporal, destino)
 
 
+MENSAJE_BASE_FALTANTE = (
+    "Esta instalación aún no tiene su base central (servidor.db). "
+    "Abra SEFEL.exe y elija SEFEL Servidor por primera vez. "
+    "Si los puertos están ocupados, cierre el servidor anterior. "
+    "No se creó ni se reemplazó ninguna base de datos."
+)
+
+
+def exigir_base_central():
+    """Evita crear claves, archivos o respaldos si no existe la base central."""
+    if not BASE_DATOS.is_file():
+        raise FileNotFoundError(MENSAJE_BASE_FALTANTE)
+
+
 def crear_respaldo():
+    exigir_base_central()
     with bloquear(BASE_DIR, "respaldo"):
         return _crear_respaldo()
 
 
 def _crear_respaldo():
     """Publica un respaldo solo cuando la copia completa supera las comprobaciones."""
-    if not BASE_DATOS.is_file():
-        raise FileNotFoundError("No se encontró servidor.db.")
+    exigir_base_central()
     CARPETA_RESPALDOS.mkdir(parents=True, exist_ok=True)
     fecha = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     destino = CARPETA_RESPALDOS / f"SEFEL_respaldo_{fecha}.db"
@@ -125,6 +140,7 @@ def _crear_respaldo():
 
 def _comprobar_archivos_activos():
     # No se borran los auxiliares: podrían contener transacciones pendientes.
+    """Impide restaurar una base si hay archivos auxiliares de transacciones pendientes."""
     if any(Path(str(BASE_DATOS) + ext).exists() for ext in EXTENSIONES):
         raise RuntimeError("Existen archivos de transacciones. Detenga el servidor "
                            "correctamente antes de restaurar.")
@@ -188,24 +204,47 @@ def recuperar_base(respaldo, proteger_previo=False):
 
 def crear_respaldo_protegido():
     """Copia verificada y cifrada; los temporales sin cifrar son privados."""
+    exigir_base_central()
     with bloquear(BASE_DIR, "respaldo"):
         return _crear_respaldo_protegido()
 
-def carpeta_cifrada():
-    # Cada instalación tiene una identidad persistente para que dos copias
-    # de SEFEL en el mismo PC no mezclen respaldos cifrados con distintas claves.
+def carpeta_cifrada(crear=True):
+    """Identifica la carpeta de esta instalación, sin crearla al consultar.
+
+    Cada instalación tiene una identidad persistente. Al listar respaldos
+    no se genera una identidad nueva ni se prepara una carpeta de secretos
+    inexistente. El cifrado y la comprobación de permisos se conservan.
+    """
     import secrets
-    from servidor.secretos import escribir_una_vez
-    identidad=escribir_una_vez("instalacion.id",secrets.token_hex(12).encode()).decode()
+    import re
+    from sefel import database as db
+    from servidor.secretos import escribir_una_vez, carpeta_privada
+    if crear:
+        identidad = escribir_una_vez("instalacion.id", secrets.token_hex(12).encode()).decode()
+    else:
+        ruta = Path(os.environ.get("SEFEL_PRIVADO") or
+                    Path(db.obtener_ruta_base_datos()).parent / ".sefel-private").absolute()
+        if not (ruta / "instalacion.id").is_file():
+            return None
+        identidad = (carpeta_privada() / "instalacion.id").read_text(encoding="utf-8")
+    if re.fullmatch(r"[0-9a-f]{24}", identidad) is None:
+        raise RuntimeError("La identidad de respaldos de esta instalación no es válida.")
     return CARPETA_RESPALDOS / ("instalacion-" + identidad)
 
+
 def _crear_respaldo_protegido():
+    """Crea y verifica una copia cifrada antes de publicarla."""
+    exigir_base_central()
     from servidor.secretos import carpeta_privada, cifrador
     privada = carpeta_privada()
     carpeta = carpeta_cifrada()
     carpeta.mkdir(parents=True, exist_ok=True)
     if any(carpeta.glob("*.sefel")) and not (privada/"respaldo.key").is_file():
         raise RuntimeError("Falta la clave de los respaldos existentes. Recupérela antes de continuar.")
+    import shutil
+    tam=BASE_DATOS.stat().st_size
+    if shutil.disk_usage(privada).free < tam*2+2*1024*1024 or shutil.disk_usage(carpeta).free < tam*3+2*1024*1024:
+        raise RuntimeError("Espacio insuficiente para crear y verificar el respaldo.")
     cifrado = cifrador("respaldo.key")
     nombre = "SEFEL_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f") + ".sefel"
     destino = carpeta / nombre
@@ -230,6 +269,7 @@ def _crear_respaldo_protegido():
         _limpiar(temporal)
 
 def recuperar_protegido(ruta):
+    """Verifica y descifra una copia protegida antes del procedimiento de restauración."""
     from servidor.secretos import carpeta_privada, cifrador
     from cryptography.fernet import InvalidToken
     ruta=Path(ruta)
@@ -250,9 +290,16 @@ def recuperar_protegido(ruta):
 
 
 def restaurar_respaldo():
-    archivos = sorted([*CARPETA_RESPALDOS.glob("*.db"), *CARPETA_RESPALDOS.glob("*.sefel"), *carpeta_cifrada().glob("*.sefel")], reverse=True)
+    """Solicita el respaldo a recuperar y exige confirmación antes de cambiar la base."""
+    archivos = [*CARPETA_RESPALDOS.glob("*.db"), *CARPETA_RESPALDOS.glob("*.sefel")]
+    carpeta = carpeta_cifrada(crear=False)
+    if carpeta is not None:
+        archivos.extend(carpeta.glob("*.sefel"))
+    archivos = sorted(archivos, reverse=True)
     if not archivos:
-        print("No existen respaldos disponibles.")
+        print("No existen respaldos disponibles para esta instalación.")
+        print("Los respaldos cifrados de otra instalación requieren su clave de recuperación original.")
+
         return
     print("\nRESPALDOS DISPONIBLES\n")
     for numero, archivo in enumerate(archivos, 1):
@@ -279,8 +326,14 @@ def restaurar_respaldo():
 
 
 def menu():
+    """Presenta las operaciones locales de respaldo y recuperación para mantenimiento."""
     while True:
         print("\n================================\n RESPALDOS Y RECUPERACIÓN SEFEL\n================================")
+        if not BASE_DATOS.is_file():
+            print("ESTADO: base central aún no disponible. Inicie SEFEL Servidor primero.")
+            print("Puede consultar restauración si dispone de un respaldo compatible.")
+        else:
+            print("ESTADO: base central disponible.")
         print("1. Crear respaldo cifrado\n2. Restaurar respaldo\n3. Verificar base de datos\n4. Salir\n5. Respaldo SQLite sin cifrar (solo mantenimiento local)")
         try:
             opcion = input("\nSeleccione una opción: ")
@@ -288,13 +341,15 @@ def menu():
                 ruta=crear_respaldo_protegido()
                 print(f"Respaldo cifrado y verificado: {ruta}")
             elif opcion == "5":
+                exigir_base_central()
                 if input("El respaldo no tendrá cifrado. Escriba CONFIRMAR: ").strip()=="CONFIRMAR":
                     crear_respaldo()
             elif opcion == "2":
                 restaurar_respaldo()
             elif opcion == "3":
+                exigir_base_central()
                 print("Base de datos íntegra." if verificar_integridad(BASE_DATOS)
-                      else "Error de integridad o base no disponible.")
+                      else "La base existe, pero no superó la comprobación de integridad. No la reemplace sin un respaldo verificado.")
             elif opcion == "4":
                 break
             else:

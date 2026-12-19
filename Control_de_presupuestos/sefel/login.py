@@ -1,3 +1,4 @@
+from .configuracion import VERSION
 from .main_view import MainView
 
 import tkinter as tk
@@ -23,6 +24,7 @@ from .styles import (
 class LoginView:
 
     def __init__(self, ventana):
+        """Limpia el contexto de la sesión anterior y construye una pantalla de acceso nueva."""
         self.ventana = ventana
 
         self.bloqueado = False
@@ -43,6 +45,7 @@ class LoginView:
         self.crear_interfaz()
 
     def crear_interfaz(self):
+        """Organiza el acceso gráfico con el estilo corporativo de SEFEL."""
         self.crear_barra_superior()
         self.crear_contenido()
 
@@ -72,7 +75,7 @@ class LoginView:
 
         texto_app = tk.Label(
             barra_superior,
-            text="Aplicación de escritorio · v3.1.2",
+            text="Aplicación de escritorio · v"+VERSION,
             bg=COLOR_PRINCIPAL,
             fg=COLOR_BLANCO,
             font=("Arial", 9)
@@ -85,6 +88,7 @@ class LoginView:
 
     def crear_contenido(self):
 
+        """Construye los campos de usuario y contraseña y sus controles de interacción."""
         contenido = tk.Frame(
             self.ventana,
             bg=COLOR_FONDO
@@ -297,6 +301,7 @@ class LoginView:
         cuenta()
 
     def iniciar_sesion(self):
+        """Envía las credenciales al servidor, muestra intentos y conserva el bloqueo indicado por la API."""
         if self.bloqueado or getattr(self, "_procesando", False):
             return
         usuario = self.entrada_usuario.get().strip()
@@ -309,7 +314,7 @@ class LoginView:
         try:
             rol = api.login(usuario, clave)
         except api.ErrorAPI as error:
-            self.label_mensaje.config(text=("Actualice el servidor a SEFEL 3.1.2." if error.estado == 428 else str(error)), wraplength=370)
+            self.label_mensaje.config(text=("Actualice el servidor a SEFEL "+VERSION+"." if error.estado == 428 else str(error)), wraplength=370)
             # Limpiar ambas credenciales tras un acceso rechazado.
             self.entrada_usuario.delete(0, tk.END)
             self.entrada_contrasena.delete(0, tk.END)

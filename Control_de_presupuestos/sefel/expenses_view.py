@@ -3,7 +3,7 @@ from tkinter import ttk, messagebox
 from datetime import datetime
 
 from .presentacion import moneda_cl, numero_entrada, error_consulta, restaurar_seleccion
-from .validaciones import ErrorValidacion
+from .validaciones import ErrorValidacion, fecha_gasto, texto, clave_texto
 from .cliente_api import ErrorAPI
 
 from .styles import (
@@ -23,7 +23,7 @@ from .cliente_api import (
     obtener_obras,
     agregar_gasto,
     obtener_gastos,
-    actualizar_gasto
+    actualizar_gasto, obtener_partidas_obra
 )
 
 
@@ -36,6 +36,8 @@ class ExpensesView:
         self.usuario = usuario
         self.rol = rol
         self.obras = []
+        self._partidas_obra = {}
+        self._revision_edicion = None
 
         # Guarda el ID del gasto que se está editando.
         self.gasto_editando_id = None
@@ -44,8 +46,9 @@ class ExpensesView:
         self.ids_gastos = {}
         self.datos_gastos = {}
 
-        self.limpiar()
-        self.crear_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.crear_interfaz()
         from .sincronizacion import iniciar
         iniciar(self, self.actualizar_catalogos)
 
@@ -59,7 +62,7 @@ class ExpensesView:
 
         # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
 
@@ -74,7 +77,7 @@ class ExpensesView:
     # Creamos barra superior.
     def crear_barra_superior(self):
         barra = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -106,126 +109,9 @@ class ExpensesView:
 
     # Creamos menu.
     def crear_menu(self, cuerpo):
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=170
-        )
-
-        menu.pack(
-            side="left",
-            fill="y"
-        )
-
-        menu.pack_propagate(False)
-
-        tk.Label(
-            menu,
-            text="MENÚ PRINCIPAL",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8, "bold")
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(20, 10)
-        )
-
-        # Define los módulos disponibles en el menú lateral.
-        # Cada opción relaciona el nombre de una pantalla
-        # con la función encargada de abrirla.
-        #
-        # Se incorpora Recursos para permitir consultar
-        # el catálogo desde la pantalla de Gastos.
-        #
-        # None indica que Gastos es la pantalla actual.
-
-        opciones = [
-            ("Obras", self.ir_obras),
-            ("Recursos", self.ir_recursos),
-            ("Partidas", self.ir_partidas),
-            ("APU", self.ir_apu),
-            ("Presupuestos", self.ir_presupuestos),
-            ("Gastos", None),
-            ("Comparar costos", self.ir_comparacion),
-            ("Reportes", self.ir_reportes)
-        ]
-
-        for texto, comando in opciones:
-            seleccionado = texto == "Gastos"
-
-            tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg="#F8E5E5" if seleccionado else COLOR_BLANCO,
-                fg=COLOR_TEXTO,
-                relief="flat",
-                anchor="w",
-                padx=20,
-                pady=8,
-                font=(
-                    FUENTE_NORMAL_NEGRITA
-                    if seleccionado
-                    else FUENTE_NORMAL
-                )
-            ).pack(fill="x")
-
-        # ==================================================
-        # INFORMACIÓN DEL USUARIO Y CIERRE DE SESIÓN
-        # ==================================================
-
-        # Crea un espacio expandible para mantener
-        # los datos del usuario en la parte inferior
-        # del menú lateral.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_BLANCO
-        ).pack(fill="both", expand=True)
-
-        # Separa visualmente las opciones de navegación
-        # de la información de la sesión actual.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_LINEA,
-            height=1
-        ).pack(fill="x", padx=15)
-
-        # Muestra el nombre del usuario conectado
-        # para identificar quién utiliza la aplicación.
-
-        tk.Label(
-            menu,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8)
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 5)
-        )
-
-        # Permite finalizar la sesión directamente
-        # desde el módulo de Gastos, sin necesidad
-        # de navegar hacia otra pantalla.
-
-        tk.Button(
-            menu,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion,
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO,
-            relief="flat",
-            font=("Arial", 8, "bold"),
-            cursor="hand2"
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=(0, 20)
-        )
+        """Construye la navegación común y resalta Gastos."""
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Gastos")
 
     # Creamos contenido.
     def crear_contenido(self, cuerpo):
@@ -344,7 +230,7 @@ class ExpensesView:
 
         tk.Label(
             self.panel_formulario,
-            text="Partida *",
+            text="Partida * (seleccionar o escribir)",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO,
             font=FUENTE_NORMAL_NEGRITA
@@ -356,10 +242,11 @@ class ExpensesView:
         )
 
         # Creamos el campo de entrada (entrada partida).
-        self.entrada_partida = tk.Entry(
-            self.panel_formulario,
+        self.entrada_partida = ttk.Combobox(
+            self.panel_formulario, state="normal",
             font=FUENTE_ENTRADA
         )
+        self.combo_obra.bind("<<ComboboxSelected>>",self.cambiar_obra)
 
         self.entrada_partida.grid(
             row=2,
@@ -402,7 +289,7 @@ class ExpensesView:
 
         tk.Label(
             self.panel_formulario,
-            text="Monto * (sin separador de miles)",
+            text="Monto * ($ CLP, ej. 1.500,25)",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO,
             font=FUENTE_NORMAL_NEGRITA
@@ -448,19 +335,16 @@ class ExpensesView:
         )
 
         # Creamos el campo de entrada (entrada fecha).
+        fila_fecha=tk.Frame(self.panel_formulario,bg=COLOR_BLANCO)
+        fila_fecha.grid(row=4,column=1,sticky="ew",padx=5,pady=(5,10))
         self.entrada_fecha = tk.Entry(
-            self.panel_formulario,
+            fila_fecha,
             font=FUENTE_ENTRADA
         )
 
-        validar_en_campo(self.entrada_fecha,lambda v:datetime.strptime(v,"%d-%m-%Y"))
-        self.entrada_fecha.grid(
-            row=4,
-            column=1,
-            sticky="ew",
-            padx=5,
-            pady=(5, 10)
-        )
+        validar_en_campo(self.entrada_fecha,fecha_gasto)
+        self.entrada_fecha.pack(side="left",fill="x",expand=True)
+        ttk.Button(fila_fecha,text="Fecha…",command=self.elegir_fecha).pack(side="right",padx=(4,0))
 
         self.entrada_fecha.insert(
             0,
@@ -718,6 +602,31 @@ class ExpensesView:
             return False
         return self.cargar_gastos()
 
+    def elegir_fecha(self):
+        from .interfaz_profesional import calendario_fecha
+        valor=calendario_fecha(self.ventana,self.entrada_fecha.get())
+        if valor:
+            self.entrada_fecha.delete(0,tk.END);self.entrada_fecha.insert(0,valor)
+
+    def cambiar_obra(self,event=None):
+        self.cargar_partidas_obra(limpiar=True)
+
+    def cargar_partidas_obra(self,limpiar=False):
+        # No conservar partidas de la obra anterior si falla la conexión.
+        self._partidas_obra={}
+        self.entrada_partida.configure(values=())
+        if limpiar:self.entrada_partida.set("")
+        indice=self.combo_obra.current()
+        if not 0<=indice<len(self.obras):
+            self._partidas_obra={};self.entrada_partida.configure(values=());return
+        try:filas=obtener_partidas_obra(self.obras[indice][0])
+        except ErrorAPI as error:
+            messagebox.showerror("Partidas",str(error),parent=self.ventana);return
+        self._partidas_obra={(f"{codigo} | {nombre}" if codigo else nombre):(pid,nombre)
+                             for pid,codigo,nombre in filas}
+        self.entrada_partida.configure(values=list(self._partidas_obra))
+        if limpiar:self.entrada_partida.set("")
+
     # VALIDACIONES
 
     def obtener_datos_formulario(self):
@@ -768,45 +677,24 @@ class ExpensesView:
             self.entrada_monto.focus_set()
             return None
 
-        # Validar fecha vacía
-        if fecha == "":
-            messagebox.showerror(
-                "Fecha requerida",
-                "Debe ingresar una fecha."
-            )
-            return None
-
-        # Validar formato y fecha real
         try:
-            fecha_convertida = datetime.strptime(
-                fecha,
-                "%d-%m-%Y"
-            )
-
-        except ValueError:
-            messagebox.showerror(
-                "Fecha inválida",
-                "La fecha debe tener el formato DD-MM-AAAA y corresponder a una fecha válida."
-            )
-            return None
-
-        # Validar año mínimo
-        if fecha_convertida.year < 2000:
-            messagebox.showerror(
-                "Fecha inválida",
-                "El año de la fecha debe ser igual o posterior al año 2000."
-            )
-            return None
-
-        obra_id = self.obras[indice][0]
-
-        return (
-            obra_id,
-            partida,
-            concepto,
-            monto,
-            fecha
-        )
+            fecha=fecha_gasto(fecha)
+            concepto=texto(concepto,"Concepto")
+            opciones=getattr(self,"_partidas_obra",{})
+            elegida=opciones.get(partida)
+            if elegida is None:
+                partida=texto(partida,"Partida")
+                compatibles=[x for x in opciones.values() if clave_texto(x[1])==clave_texto(partida)]
+                if len(compatibles)>1:
+                    raise ErrorValidacion("Seleccione la partida por su código.")
+                if compatibles:elegida=compatibles[0]
+                elif not messagebox.askyesno("Gasto no presupuestado",
+                    "La partida no está en el presupuesto de esta obra. ¿Registrar el gasto fuera de presupuesto?",parent=self.ventana):
+                    return None
+            pid,partida=elegida if elegida else (None,partida)
+        except ErrorValidacion as error:
+            messagebox.showerror("Datos inválidos",str(error),parent=self.ventana);return None
+        return self.obras[indice][0],partida,concepto,monto,fecha,pid
 
     # GUARDAR NUEVO GASTO
 
@@ -832,7 +720,7 @@ class ExpensesView:
         fecha = datos[4]
 
         try:
-            agregar_gasto(obra_id, partida, concepto, monto, fecha)
+            agregar_gasto(*datos)
         except ErrorAPI as error:
             # El usuario conserva sus datos si falla el guardado.
             messagebox.showerror("No se pudo guardar el gasto", str(error))
@@ -879,7 +767,9 @@ class ExpensesView:
         if registro is None:
             messagebox.showwarning("Gasto", "El registro ya no está disponible.")
             return
-        _, _, partida, concepto, monto, fecha, obra_id = registro
+        _, _, partida, concepto, monto, fecha, obra_id = registro[:7]
+        pid=registro[7] if len(registro)>7 else None
+        self._revision_edicion=registro[8] if len(registro)>8 else None
         monto_texto = str(monto)
         indice_obra = next((i for i, obra in enumerate(self.obras)
                             if obra[0] == obra_id), -1)
@@ -894,6 +784,10 @@ class ExpensesView:
         self.gasto_editando_id = gasto_id
         self.combo_obra.current(indice_obra)
 
+        # El selector conserva el ID y no solo la descripción mostrada.
+        if isinstance(self.entrada_partida,ttk.Combobox):
+            self.cargar_partidas_obra()
+            partida = next((e for e,(p,n) in self._partidas_obra.items() if p==pid and clave_texto(n)==clave_texto(partida)),partida)
         # Cargar partida.
         self.entrada_partida.delete(
             0,
@@ -978,8 +872,11 @@ class ExpensesView:
         fecha = datos[4]
 
         try:
-            resultado = actualizar_gasto(self.gasto_editando_id, obra_id, partida,
-                                         concepto, monto, fecha)
+            registro=self.datos_gastos.get(self.gasto_editando_id)
+            if registro and tuple(datos[:5])==(registro[6],registro[2],registro[3],registro[4],registro[5]) and (len(datos)==5 or len(registro)<8 or datos[5]==registro[7]):
+                messagebox.showinfo("Gasto","No hay cambios para guardar.",parent=self.ventana);return
+            resultado = actualizar_gasto(self.gasto_editando_id,*datos,
+                                         revision_esperada=getattr(self,"_revision_edicion",None))
         except ErrorAPI as error:
             messagebox.showerror("No se pudo actualizar el gasto", str(error))
             return
@@ -1024,6 +921,8 @@ class ExpensesView:
 
     def limpiar_formulario(self):
         self.combo_obra.set("")
+        self._partidas_obra={}
+        if isinstance(self.entrada_partida,ttk.Combobox): self.entrada_partida.configure(values=())
 
         self.entrada_partida.delete(
             0,
@@ -1059,18 +958,20 @@ class ExpensesView:
         except ErrorAPI as error:
             return error_consulta(self, "Gastos", error)
         seleccion = self.tabla.selection()
+        posicion=self.tabla.yview()[0]
         for registro in self.tabla.get_children():
             self.tabla.delete(registro)
         self.ids_gastos.clear()
         self.datos_gastos.clear()
         for gasto in gastos:
-            gasto_id, nombre_obra, partida, concepto, monto, fecha, obra_id = gasto
+            gasto_id, nombre_obra, partida, concepto, monto, fecha, obra_id = gasto[:7]
             fila = self.tabla.insert("", "end", iid=str(gasto_id), values=(
                 f"OBR-{obra_id:06d} | {nombre_obra}", partida, concepto,
                 moneda_cl(monto), fecha))
             self.ids_gastos[fila] = gasto_id
             self.datos_gastos[gasto_id] = gasto
         restaurar_seleccion(self.tabla, seleccion)
+        self.tabla.yview_moveto(posicion)
         return True
 
     def ir_recursos(self):

@@ -1,0 +1,198 @@
+SEFEL 3.1.6 — regresión automatizada en entorno de desarrollo (no Windows)
+
+test_busqueda_tildes_codigo_unidad_y_comodines_literales (probar_detalles.Datos.test_busqueda_tildes_codigo_unidad_y_comodines_literales) ... ok
+test_cotizacion_completa_conserva_calculos_existentes (probar_detalles.Datos.test_cotizacion_completa_conserva_calculos_existentes) ... ok
+test_gasto_con_decimales_y_obras_homonimas (probar_detalles.Datos.test_gasto_con_decimales_y_obras_homonimas) ... ok
+test_gastos_invalidos_rechazados_por_servidor_y_base (probar_detalles.Datos.test_gastos_invalidos_rechazados_por_servidor_y_base) ... ok
+test_presupuesto_no_guarda_costos_distintos_a_confirmados (probar_detalles.Datos.test_presupuesto_no_guarda_costos_distintos_a_confirmados) ... ok
+test_actualizar_selector_preserva_id_aunque_cambie_nombre (probar_detalles.Interfaz.test_actualizar_selector_preserva_id_aunque_cambie_nombre) ... ok
+test_asistente_pide_correccion_decimal_y_permanece_abierto (probar_detalles.Interfaz.test_asistente_pide_correccion_decimal_y_permanece_abierto) ... ok
+test_busqueda_obra_codigo_y_una_consulta (probar_detalles.Interfaz.test_busqueda_obra_codigo_y_una_consulta) ... ok
+test_cotizacion_fallida_no_deja_detalle_anterior (probar_detalles.Interfaz.test_cotizacion_fallida_no_deja_detalle_anterior) ... ok
+test_decimal_y_peso_chileno (probar_detalles.Interfaz.test_decimal_y_peso_chileno) ... ok
+test_edicion_gasto_usa_id_y_monto_original (probar_detalles.Interfaz.test_edicion_gasto_usa_id_y_monto_original) ... ok
+test_fecha_gasto_es_del_dia (probar_detalles.Interfaz.test_fecha_gasto_es_del_dia) ... ok
+test_filtro_sin_obras_limpia_detalle (probar_detalles.Interfaz.test_filtro_sin_obras_limpia_detalle) ... ok
+test_guardado_gasto_fallido_no_limpia_formulario (probar_detalles.Interfaz.test_guardado_gasto_fallido_no_limpia_formulario) ... ok
+test_obras_no_se_borran_al_fallar_consulta (probar_detalles.Interfaz.test_obras_no_se_borran_al_fallar_consulta) ... ok
+test_sincronizacion_inicial_y_reintento_de_fallo_parcial (probar_detalles.Interfaz.test_sincronizacion_inicial_y_reintento_de_fallo_parcial) ... ok
+test_exportacion_fallida_conserva_archivo (probar_estabilidad.ArchivosPDF.test_exportacion_fallida_conserva_archivo) ... ok
+test_exportacion_real_reporte (probar_estabilidad.ArchivosPDF.test_exportacion_real_reporte) ... ok
+test_error_red_escritura_no_reintenta (probar_estabilidad.Cliente.test_error_red_escritura_no_reintenta) ... ok
+test_error_sesion_diferenciado (probar_estabilidad.Cliente.test_error_sesion_diferenciado) ... ok
+test_nan_rechazado_antes_de_http (probar_estabilidad.Cliente.test_nan_rechazado_antes_de_http) ... ok
+test_recibe_contador_y_tiempo_desde_servidor (probar_estabilidad.Cliente.test_recibe_contador_y_tiempo_desde_servidor) ... ok
+test_aprobacion_repetida_no_duplica_presupuesto (probar_estabilidad.Consistencia.test_aprobacion_repetida_no_duplica_presupuesto) ... ok
+test_codigo_no_puede_cambiarse_por_api (probar_estabilidad.Consistencia.test_codigo_no_puede_cambiarse_por_api) ... ok
+test_conexion_cierra_y_revierte (probar_estabilidad.Consistencia.test_conexion_cierra_y_revierte) ... ok
+test_rotacion_de_clave_revoca_sesion (probar_estabilidad.Consistencia.test_rotacion_de_clave_revoca_sesion) ... ok
+test_sesion_concurrente_unica (probar_estabilidad.Consistencia.test_sesion_concurrente_unica) ... ok
+test_sesion_expirada_no_revive (probar_estabilidad.Consistencia.test_sesion_expirada_no_revive) ... ok
+test_validacion_campos_explica_causa (probar_estabilidad.Consistencia.test_validacion_campos_explica_causa) ... ok
+test_contador_cuenta_desde_otro_origen (probar_estabilidad.ContadorAcceso.test_contador_cuenta_desde_otro_origen) ... ok
+test_contador_persistente_al_cambiar_usuario (probar_estabilidad.ContadorAcceso.test_contador_persistente_al_cambiar_usuario) ... ok
+test_contador_progresivo_y_bloqueo (probar_estabilidad.ContadorAcceso.test_contador_progresivo_y_bloqueo) ... ok
+test_login_correcto_reinicia_contador (probar_estabilidad.ContadorAcceso.test_login_correcto_reinicia_contador) ... ok
+test_muestra_intentos_y_cuenta_regresiva (probar_estabilidad.InterfazContador.test_muestra_intentos_y_cuenta_regresiva) ... ok
+test_archivo_invalido_no_modifica_base (probar_estabilidad.Respaldos.test_archivo_invalido_no_modifica_base) ... ok
+test_archivos_transacciones_no_se_borran (probar_estabilidad.Respaldos.test_archivos_transacciones_no_se_borran) ... ok
+test_copia_independiente (probar_estabilidad.Respaldos.test_copia_independiente) ... ok
+test_error_copia_no_publica_incompleto (probar_estabilidad.Respaldos.test_error_copia_no_publica_incompleto) ... ok
+test_error_reemplazo_original_intacto (probar_estabilidad.Respaldos.test_error_reemplazo_original_intacto) ... ok
+test_esquema_incorrecto_se_rechaza (probar_estabilidad.Respaldos.test_esquema_incorrecto_se_rechaza) ... ok
+test_recuperar_base_danada (probar_estabilidad.Respaldos.test_recuperar_base_danada) ... ok
+test_restauracion_con_archivo_antiguo_remanente (probar_estabilidad.Respaldos.test_restauracion_con_archivo_antiguo_remanente) ... ok
+test_restaurar_y_conservar_copia_previa (probar_estabilidad.Respaldos.test_restaurar_y_conservar_copia_previa) ... ok
+test_servicio_activo_bloquea_restauracion (probar_estabilidad.Respaldos.test_servicio_activo_bloquea_restauracion) ... ok
+test_bloqueo (probar_actualizacion.Pruebas.test_bloqueo) ... ok
+test_flujo (probar_actualizacion.Pruebas.test_flujo) ... ok
+test_sesion (probar_actualizacion.Pruebas.test_sesion) ... ok
+test_bloqueo (probar_validaciones.Validaciones.test_bloqueo) ... ok
+test_contacto (probar_validaciones.Validaciones.test_contacto) ... ok
+test_duplicados (probar_validaciones.Validaciones.test_duplicados) ... ok
+test_entradas (probar_validaciones.Validaciones.test_entradas) ... ok
+test_firma (probar_validaciones.Validaciones.test_firma) ... ok
+test_flujo (probar_validaciones.Validaciones.test_flujo) ... ok
+test_rollback (probar_validaciones.Validaciones.test_rollback) ... ok
+test_sesion (probar_validaciones.Validaciones.test_sesion) ... ok
+test_acceso_sin_token (probar_api.API.test_acceso_sin_token) ... ok
+test_bearer_obligatorio (probar_api.API.test_bearer_obligatorio) ... ok
+test_cierre_revoca_token (probar_api.API.test_cierre_revoca_token) ... ok
+test_contador_visible_en_respuesta_http (probar_api.API.test_contador_visible_en_respuesta_http) ... ok
+test_escritura_y_lectura_administrador (probar_api.API.test_escritura_y_lectura_administrador) ... ok
+test_gerencia_solo_lectura (probar_api.API.test_gerencia_solo_lectura) ... ok
+test_reintento_con_comprobante_http (probar_api.API.test_reintento_con_comprobante_http) ... ok
+test_validacion_servidor (probar_api.API.test_validacion_servidor) ... ok
+test_admin_acceso_directo_sin_codigo (probar_final.SeguridadFinal.test_admin_acceso_directo_sin_codigo) ... ok
+test_admin_no_se_deshabilita_a_si_mismo (probar_final.SeguridadFinal.test_admin_no_se_deshabilita_a_si_mismo) ... ok
+test_admin_sesion_unica_multiequipo (probar_final.SeguridadFinal.test_admin_sesion_unica_multiequipo) ... ok
+test_admin_tres_fallos_bloqueo (probar_final.SeguridadFinal.test_admin_tres_fallos_bloqueo) ... ok
+test_auditoria_no_contiene_secretos (probar_final.SeguridadFinal.test_auditoria_no_contiene_secretos) ... ok
+test_clave_demo_se_conserva_solo_local (probar_final.SeguridadFinal.test_clave_demo_se_conserva_solo_local) ... ok
+test_cuentas_y_contrasena_estable (probar_final.SeguridadFinal.test_cuentas_y_contrasena_estable) ... ok
+test_excel_detalle_indices (probar_final.SeguridadFinal.test_excel_detalle_indices) ... ok
+test_excel_texto_no_ejecutable_y_numero (probar_final.SeguridadFinal.test_excel_texto_no_ejecutable_y_numero) ... ok
+test_inactividad_no_es_refrescada_por_consultas (probar_final.SeguridadFinal.test_inactividad_no_es_refrescada_por_consultas) ... ok
+test_migracion_clave_sin_forzar_cambio (probar_final.SeguridadFinal.test_migracion_clave_sin_forzar_cambio) ... ok
+test_migracion_version_anterior_no_bloquea_admin (probar_final.SeguridadFinal.test_migracion_version_anterior_no_bloquea_admin) ... ok
+test_panel_y_revision (probar_final.SeguridadFinal.test_panel_y_revision) ... ok
+test_recuperacion_cifrada_y_previos_cifrados (probar_final.SeguridadFinal.test_recuperacion_cifrada_y_previos_cifrados) ... ok
+test_respaldo_corrupto_no_modifica_bd (probar_final.SeguridadFinal.test_respaldo_corrupto_no_modifica_bd) ... ok
+test_respaldo_programado_informa_estado (probar_final.SeguridadFinal.test_respaldo_programado_informa_estado) ... ok
+test_decimales_y_notacion_ambigua (probar_final.ValidacionInteraccion.test_decimales_y_notacion_ambigua) ... ok
+test_focus_en_primer_campo_invalido (probar_final.ValidacionInteraccion.test_focus_en_primer_campo_invalido) ... ok
+test_textos_invisibles_y_control (probar_final.ValidacionInteraccion.test_textos_invisibles_y_control) ... ok
+test_gerencia_no_gestiona_usuarios_ni_respaldos (probar_final.AutorizacionFinal.test_gerencia_no_gestiona_usuarios_ni_respaldos) ... ok
+test_ticket_no_autoriza_api (probar_final.AutorizacionFinal.test_ticket_no_autoriza_api) ... ok
+test_tls_requerido (probar_final.AutorizacionFinal.test_tls_requerido) ... ok
+test_json_duplicado_no_se_ejecuta (probar_final.AutorizacionFinal.test_json_duplicado_no_se_ejecuta) ... ok
+test_valores_invisibles_no_se_guardan (probar_final.AutorizacionFinal.test_valores_invisibles_no_se_guardan) ... ok
+test_admin_api_no_requiere_segundo_factor (probar_final.AutorizacionFinal.test_admin_api_no_requiere_segundo_factor) ... ok
+test_archivo_en_uso_mensaje_especifico (probar_interfaz_312.exportacion.test_archivo_en_uso_mensaje_especifico) ... ok
+test_cancelar_no_exporta (probar_interfaz_312.exportacion.test_cancelar_no_exporta) ... ok
+test_cinco_reportes_excel_generan_archivos_validos (probar_interfaz_312.exportacion.test_cinco_reportes_excel_generan_archivos_validos) ... ok
+test_excel_desde_la_vista (probar_interfaz_312.exportacion.test_excel_desde_la_vista) ... ok
+test_captura_nativa_sin_objeto_python (probar_interfaz_312.selectores.test_captura_nativa_sin_objeto_python) ... ok
+test_error_en_recarga_no_detiene_sincronizacion (probar_interfaz_312.selectores.test_error_en_recarga_no_detiene_sincronizacion) ... ok
+test_recorrido_omite_hijo_tcl (probar_interfaz_312.selectores.test_recorrido_omite_hijo_tcl) ... ok
+test_se_difiere_recarga_y_se_reanuda_tras_cerrar_selector (probar_interfaz_312.selectores.test_se_difiere_recarga_y_se_reanuda_tras_cerrar_selector) ... ok
+test_instalador_verifica_y_no_toca_bd (probar_calidad_313.Distribucion.test_instalador_verifica_y_no_toca_bd)
+Comprueba la instalación simulada sin alterar una base existente. ... ok
+test_sin_lanzadores_retirados (probar_calidad_313.Distribucion.test_sin_lanzadores_retirados)
+La distribución fuente excluye los lanzadores y scripts retirados. ... ok
+test_contactos (probar_calidad_313.Entradas.test_contactos) ... ok
+test_fechas (probar_calidad_313.Entradas.test_fechas) ... ok
+test_monto_chileno (probar_calidad_313.Entradas.test_monto_chileno) ... ok
+test_nombres_estructurados (probar_calidad_313.Entradas.test_nombres_estructurados) ... ok
+test_orden_fecha (probar_calidad_313.Entradas.test_orden_fecha) ... ok
+test_resultado_limitado (probar_calidad_313.Entradas.test_resultado_limitado) ... ok
+test_comparacion_no_separa_mayusculas (probar_calidad_313.Integridad.test_comparacion_no_separa_mayusculas) ... ok
+test_comprobante_reintento (probar_calidad_313.Integridad.test_comprobante_reintento) ... ok
+test_gasto_concurrente (probar_calidad_313.Integridad.test_gasto_concurrente) ... ok
+test_gasto_fuera_presupuesto (probar_calidad_313.Integridad.test_gasto_fuera_presupuesto) ... ok
+test_proyecto_reintento (probar_calidad_313.Integridad.test_proyecto_reintento) ... ok
+test_total_excesivo_revierte_proyecto (probar_calidad_313.Integridad.test_total_excesivo_revierte_proyecto) ... ok
+test_vigencia (probar_calidad_313.Integridad.test_vigencia) ... ok
+test_vinculo_partida_de_otra_obra (probar_calidad_313.Integridad.test_vinculo_partida_de_otra_obra) ... ok
+test_botones_visibles_en_todas_las_vistas_y_roles (probar_navegacion_314.Navegacion.test_botones_visibles_en_todas_las_vistas_y_roles)
+Simula la construcción de las 18 combinaciones módulo/rol. ... ok
+test_cada_vista_utiliza_catalogo_comun (probar_navegacion_314.Navegacion.test_cada_vista_utiliza_catalogo_comun)
+Las nueve vistas llaman al constructor único con su nombre activo. ... ok
+test_catalogo_completo_sin_duplicados (probar_navegacion_314.Navegacion.test_catalogo_completo_sin_duplicados)
+Comprueba orden y presencia de las nueve secciones. ... ok
+test_destino_desconocido_no_importa_modulos (probar_navegacion_314.Navegacion.test_destino_desconocido_no_importa_modulos)
+El registro cerrado impide abrir nombres que no pertenecen al menú. ... ok
+test_destinos_reales_importables (probar_navegacion_314.Navegacion.test_destinos_reales_importables)
+Todos los nombres registrados apuntan a clases existentes. ... ok
+test_presupuestos_y_reportes_sin_navegacion_repetida (probar_navegacion_314.Navegacion.test_presupuestos_y_reportes_sin_navegacion_repetida)
+Las acciones superiores ya no duplican Cotizaciones o Volver. ... ok
+test_todos_los_botones_abren_su_destino_con_rol_original (probar_navegacion_314.Navegacion.test_todos_los_botones_abren_su_destino_con_rol_original)
+Prueba todos los destinos desde cada origen, sin conectarse a la API. ... ok
+test_arranque_transparente (probar_distribucion_315.DistribucionRevisada.test_arranque_transparente)
+El arranque no altera las políticas ni emplea comandos inline. ... ok
+test_comando_pip_explicito (probar_distribucion_315.DistribucionRevisada.test_comando_pip_explicito)
+No se aceptan archivos sin hash ni compilación desde distribuciones fuente. ... ok
+test_error_detiene_instalacion (probar_distribucion_315.DistribucionRevisada.test_error_detiene_instalacion)
+Un fallo de pip nunca debe presentarse como instalación completada. ... ok
+test_lock_con_hashes (probar_distribucion_315.DistribucionRevisada.test_lock_con_hashes)
+Cada dependencia queda versionada con al menos un hash SHA-256. ... ok
+test_rechaza_mezcla (probar_distribucion_315.DistribucionRevisada.test_rechaza_mezcla)
+Una versión retirada no debe combinarse con una instalación nueva. ... ok
+test_rechaza_paquete_incompleto (probar_distribucion_315.DistribucionRevisada.test_rechaza_paquete_incompleto) ... ok
+test_cancelar_sin_instalar (probar_instalador_316.InstaladorGrafico.test_cancelar_sin_instalar) ... ok
+test_desde_asistente_estandar (probar_instalador_316.InstaladorGrafico.test_desde_asistente_estandar) ... ok
+test_fallo_no_reporta_exito (probar_instalador_316.InstaladorGrafico.test_fallo_no_reporta_exito) ... ok
+test_instalacion_manual (probar_instalador_316.InstaladorGrafico.test_instalacion_manual) ... ok
+test_accesos_solo_si_dependencias_correctas (probar_instalador_316.ProyectoInstalador.test_accesos_solo_si_dependencias_correctas) ... ok
+test_convencional_sin_elevacion (probar_instalador_316.ProyectoInstalador.test_convencional_sin_elevacion) ... ok
+test_sin_datos_privados_ni_sobrescrituras (probar_instalador_316.ProyectoInstalador.test_sin_datos_privados_ni_sobrescrituras) ... ok
+
+----------------------------------------------------------------------
+Ran 132 tests in 11.097s
+
+OK
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpxqmni2v_/copias/SEFEL_respaldo_20261219_030612_329101.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmp0t4_f14t/copias/SEFEL_respaldo_20261219_030612_448232.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpnss47g6t/copias/SEFEL_respaldo_20261219_030612_679394.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpnss47g6t/copias/SEFEL_respaldo_20261219_030612_682310.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpj3r71451/copias/SEFEL_respaldo_20261219_030612_923393.db
+Integridad: Correcta
+Advertencia: base actual dañada conservada en /tmp/tmpj3r71451/copias/SEFEL_base_danada_20261219_030612_925089.danada
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpuzq_6zi5/copias/SEFEL_respaldo_20261219_030613_039994.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpuzq_6zi5/copias/SEFEL_respaldo_20261219_030613_042221.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpzuxr436_/copias/SEFEL_respaldo_20261219_030613_181238.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmpzuxr436_/copias/SEFEL_respaldo_20261219_030613_205140.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmp97uy3c1w/copias/SEFEL_respaldo_20261219_030613_321049.db
+Integridad: Correcta
+
+Respaldo creado correctamente.
+Ubicación: /tmp/tmp97uy3c1w/copias/SEFEL_respaldo_20261219_030613_352293.db
+Integridad: Correcta

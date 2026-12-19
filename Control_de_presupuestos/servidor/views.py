@@ -20,11 +20,13 @@ LIMITE_SOLICITUD = 65536
 
 
 def error(mensaje, estado):
+    """Construye una respuesta JSON uniforme con el mensaje y estado HTTP correspondiente."""
     return JsonResponse({"error": mensaje}, status=estado)
 
 
 @require_GET
 def estado_servidor(request):
+    """Identifica el servicio que está activo para la comprobación de conectividad."""
     return JsonResponse({"estado": "activo", "servicio": os.environ.get("SEFEL_SERVICIO", "auth")})
 
 
@@ -39,12 +41,14 @@ def _objeto_sin_duplicados(pares):
 
 
 def _rechazar_constante(valor):
+    """Rechaza constantes no finitas de JSON para proteger los cálculos."""
     raise ValueError("Número JSON no válido.")
 
 
 @csrf_exempt  # La API no autentica con cookies: exige un token Bearer explícito.
 @require_POST
 def api(request, operacion):
+    """Controla la entrada HTTP: interpreta JSON, valida sesión y rol, despacha operaciones y responde con errores controlados."""
     servicio = os.environ.get("SEFEL_SERVICIO", "auth")
     try:
         if len(request.body) > LIMITE_SOLICITUD:
@@ -125,6 +129,14 @@ def api(request, operacion):
             # Los ValueError de las operaciones de negocio indican reglas
             # incumplidas (por ejemplo, cotización sin partidas o APU inactivo).
             return error(str(exc) if type(exc) is ValueError else "Datos inválidos.", 400)
+        # El registro muestra quién realizó una operación y cuándo, sin almacenar
+        # datos de clientes ni credenciales. Una falla de auditoría posterior al
+        # commit no se presenta como un fallo de guardado (evita duplicados).
+        if operacion not in LECTURA and resultado is not False:
+            try:
+                seguridad.evento(actor, "Operación: "+operacion, origen)
+            except (sqlite3.Error, OSError):
+                logger.warning("No se pudo registrar la operación ya completada.")
         return JsonResponse({"resultado": resultado}, json_dumps_params={"allow_nan": False})
     except RequestDataTooBig:
         return error("Solicitud demasiado grande.", 413)

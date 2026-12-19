@@ -364,6 +364,8 @@ def agregar_partida_cotizacion(
         codigo, nombre, unidad, precio = partida
 
         precio = validar_numero(precio, "Precio unitario")
+        from .validaciones import resultado_monetario
+        resultado_monetario(cantidad*precio,"Subtotal")
 
         # Insertamos los datos en la base de datos.
         conexion.execute("""
@@ -386,6 +388,8 @@ def agregar_partida_cotizacion(
             cantidad,
             precio
         ))
+        from .validaciones import resultado_monetario
+        resultado_monetario(_consultar_totales_cotizacion(conexion,cotizacion_id)["total"],"Total cotización")
 
 
 # ==========================================================
@@ -535,6 +539,8 @@ def actualizar_partida_cotizacion(
 
         if cursor.rowcount == 0:
             raise ValueError("La partida no existe en la cotización.")
+        from .validaciones import resultado_monetario
+        resultado_monetario(_consultar_totales_cotizacion(conexion,cotizacion_id)["total"],"Total cotización")
 
 
 # ==========================================================
@@ -729,7 +735,8 @@ def obtener_cotizacion_completa(cotizacion_id):
 def cambiar_estado_cotizacion(
     cotizacion_id,
     nuevo_estado,
-    obra_id=None
+    obra_id=None,
+    confirmar_vencida=False
 ):
     """
     Controla el ciclo de vida de una cotización.
@@ -760,7 +767,7 @@ def cambiar_estado_cotizacion(
 
         # Recuperamos el resultado de la consulta.
         fila = conexion.execute("""
-            SELECT estado, obra_id
+            SELECT estado, obra_id, fecha, vigencia
             FROM cotizaciones
             WHERE id = ?
         """, (cotizacion_id,)).fetchone()
@@ -775,6 +782,14 @@ def cambiar_estado_cotizacion(
         estado_actual = fila[0]
 
         obra_actual = fila[1]
+        if nuevo_estado=="Aprobado":
+            from datetime import timedelta
+            try: vence=date.fromisoformat(fila[2])+timedelta(days=fila[3])
+            except (ValueError,TypeError,OverflowError):
+                raise ValueError("No se puede verificar la vigencia de la cotización.")
+            if date.today()>vence and confirmar_vencida is not True:
+                raise ValueError("La cotización está vencida. Confirme expresamente para aprobarla.")
+
 
         # Verificamos que el cambio de estado sea válido.
 
@@ -894,6 +909,8 @@ def cambiar_estado_cotizacion(
                 ) = detalle
 
                 monto = cantidad * precio_unitario
+                from .validaciones import resultado_monetario
+                resultado_monetario(monto,"Monto de partida")
 
                 # Comprobamos la condición requerida antes de continuar.
                 if not math.isfinite(monto):

@@ -1,0 +1,24 @@
+ACTUALIZAR EL MENÚ DE SEFEL 3.1.6
+=================================
+Para la revisión Menu_de_Inicio o una instalación 3.1.6 que ya funcione:
+
+1. Cierre todas las ventanas SEFEL y, si quedó una consola del servidor abierta,
+   pulse Ctrl+C en ella. Espere que los servicios terminen.
+2. Extraiga este ZIP en una carpeta separada.
+3. Copie el contenido de la carpeta Control_de_presupuestos del paquete de
+   actualización a Control_de_presupuestos de su instalación actual.
+   Acepte reemplazar los archivos con el mismo nombre.
+4. Abra SEFEL.exe de la instalación actual (doble clic).
+   No es necesario reinstalar Python ni las dependencias.
+
+El paquete pequeño solo contiene los módulos de inicio, el ajuste de registros
+del supervisor, la herramienta de respaldo y esta guía. No contiene datos,
+certificados, claves, ejecutables ni un entorno virtual.
+Conserve SEFEL.exe, Instalar.bat y los accesos de diagnóstico existentes.
+
+NO sobrescriba servidor.db, sefel.db, .venv, .sefel-private,
+certificado_SEFEL.pem ni sus respaldos reales.
+No elimine ninguna base o clave.
+
+El menú reaparece cuando termina cada ventana. SEFEL Servidor detiene los
+servicios que inició; SEFEL Cliente deja los servidores externos activos.

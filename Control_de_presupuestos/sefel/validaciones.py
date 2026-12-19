@@ -2,7 +2,7 @@
 import inspect
 import re
 import unicodedata
-from datetime import datetime
+from datetime import datetime, date
 from decimal import Decimal, InvalidOperation
 
 class ErrorValidacion(ValueError):
@@ -16,6 +16,16 @@ def texto(valor, campo, limite=150, opcional=False, multilinea=False):
            not (multilinea and c in "\n\t\r") for c in valor):
         raise ErrorValidacion(f'{campo}: contiene caracteres de control o invisibles no permitidos.')
     valor=valor.strip()
+    # Campos estructurados: evita entradas formadas únicamente por números,
+    # signos o pictogramas, conservando nombres técnicos como Hormigón H25.
+    etiqueta=campo.casefold().replace("_"," ")
+    estructurado = etiqueta in {"nombre","nombre de obra","obra","cliente","proyecto","partida","concepto","unidad","categoria","categoría","recurso","nombre de recurso","nombre de partida"}
+    if estructurado and valor:
+        valor=" ".join(valor.split())
+        if not (any(c.isalpha() for c in valor) or (etiqueta=="unidad" and valor in ("%","°"))):
+            raise ErrorValidacion(f"{campo}: ingrese un texto descriptivo válido.")
+        if any(unicodedata.category(c)=="So" for c in valor) or any(c in "<>" for c in valor):
+            raise ErrorValidacion(f"{campo}: contiene símbolos no permitidos.")
     if not valor and not opcional:
         raise ErrorValidacion(f'{campo}: este campo es obligatorio.')
     if len(valor)>limite:
@@ -42,22 +52,76 @@ def numero(valor,campo,positivo=False,maximo=10**12):
 
 
 def identificador(v,campo):
+    """Acepta solo enteros positivos como referencias internas; evita booleanos y tipos incorrectos."""
     if type(v) is not int or not 0<v<2**63: raise ErrorValidacion(f'{campo}: identificador inválido.')
     return v
 
 def contacto(k,v):
+    """Valida y normaliza los antecedentes opcionales de contacto del cliente."""
     v=texto(v,k,250,True)
     if not v:return v
-    if k=='rut_cliente':
-        s=v.replace('.','').replace('-','').upper()
-        if not re.fullmatch(r'\d{1,8}[0-9K]',s): raise ErrorValidacion('RUT inválido.')
-        d=11-sum(int(x)*(2+i%6) for i,x in enumerate(reversed(s[:-1])))%11
-        if s[-1]!=('0' if d==11 else 'K' if d==10 else str(d)): raise ErrorValidacion('RUT: dígito verificador incorrecto.')
-    if k=='correo_cliente' and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',v): raise ErrorValidacion('Correo electrónico inválido.')
-    if k=='telefono_cliente' and (not re.fullmatch(r'\+?[\d ()-]+',v) or not 8<=sum(x.isdigit() for x in v)<=15): raise ErrorValidacion('Teléfono inválido.')
+    if k=="rut_cliente":
+        # Acepta formato sin puntos o agrupación chilena, no separadores arbitrarios.
+        if not re.fullmatch(r"(?:[1-9][0-9]{0,7}|[1-9][0-9]{0,1}(?:\.[0-9]{3}){1,2})-?[0-9Kk]",v):
+            raise ErrorValidacion("RUT inválido. Ejemplo: 12.345.678-5.")
+        s=v.replace(".","").replace("-","").upper()
+        cuerpo=s[:-1]
+        if not 1<=len(cuerpo)<=8 or int(cuerpo)==0:raise ErrorValidacion("RUT inválido.")
+        d=11-sum(int(x)*(2+i%6) for i,x in enumerate(reversed(cuerpo)))%11
+        if s[-1]!=("0" if d==11 else "K" if d==10 else str(d)):
+            raise ErrorValidacion("RUT: dígito verificador incorrecto.")
+        return f"{int(cuerpo):,}".replace(",",".")+"-"+s[-1]
+    if k=="correo_cliente":
+        if v.count("@")!=1 or len(v)>254:raise ErrorValidacion("Correo electrónico inválido.")
+        local,dominio=v.rsplit("@",1)
+        if not local or len(local)>64 or local.startswith(".") or local.endswith(".") or ".." in local or not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+",local):
+            raise ErrorValidacion("Correo electrónico inválido.")
+        try: dominio_ascii=dominio.encode("idna").decode("ascii")
+        except UnicodeError:raise ErrorValidacion("Dominio de correo inválido.") from None
+        partes=dominio_ascii.split(".")
+        if len(partes)<2 or not re.fullmatch(r"[A-Za-z]{2,63}|xn--[A-Za-z0-9-]{2,59}",partes[-1]) or any(not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?",p) for p in partes):
+            raise ErrorValidacion("Correo electrónico inválido.")
+        return local+"@"+dominio.lower()
+    if k=="telefono_cliente":
+        if not re.fullmatch(r"\+?[0-9]+(?:[ -]?[0-9]+|[ -]?\([0-9]{1,5}\)[ -]?[0-9]+)*|\(?[0-9]{1,5}\)[ -]?[0-9]+(?:[ -][0-9]+)*",v):
+            raise ErrorValidacion("Teléfono inválido. Ejemplo: +56 9 1234 5678.")
+        digitos="".join(c for c in v if c.isdigit())
+        if not 8<=len(digitos)<=15 or len(set(digitos))==1:
+            raise ErrorValidacion("Teléfono inválido.")
     return v
 
+
+def importe(valor,campo="Monto",positivo=False,maximo=10**12):
+    """Montos ingresados: centavos como máximo; nunca un positivo que se muestre cero."""
+    n=numero(valor,campo,positivo,maximo)
+    d=Decimal(str(n))
+    if d!=d.quantize(Decimal("0.01")) or (positivo and d<Decimal("0.01")):
+        raise ErrorValidacion(f"{campo}: use hasta dos decimales, mínimo 0,01 si corresponde.")
+    return n
+
+
+def fecha_gasto(valor):
+    """Exige fecha calendario real en formato día-mes-año y rechaza fechas futuras."""
+    v=texto(valor,"Fecha",10)
+    try:f=datetime.strptime(v,"%d-%m-%Y").date()
+    except ValueError:raise ErrorValidacion("Fecha inválida: use DD-MM-AAAA.") from None
+    if f.year<2000 or f>date.today():
+        raise ErrorValidacion("Fecha del gasto: debe ser real, desde el año 2000 hasta hoy.")
+    return f.strftime("%d-%m-%Y")
+
+
+def resultado_monetario(valor,campo="Total"):
+    """Controla los resultados, no solo los operandos; limita montos impracticables."""
+    return numero(valor,campo,maximo=10**15)
+
+
+def clave_texto(valor):
+    """Normaliza espacios y mayúsculas para comparar nombres sin cambiar el texto almacenado."""
+    return " ".join(unicodedata.normalize("NFC",str(valor)).casefold().split())
+
+
 def proyecto(d):
+    """Verifica estructura, cantidades, precios y duplicados del borrador antes de una escritura."""
     if not isinstance(d,dict): raise ErrorValidacion('Proyecto inválido.')
     for k in ('obra','cliente'): d[k]=texto(d.get(k),k)
     d['descripcion']=texto(d.get('descripcion',''),'Descripción',1000,True,True)
@@ -95,11 +159,15 @@ def argumentos(funcion,args,kwargs):
     b=inspect.signature(funcion).bind(*args,**kwargs); b.apply_defaults()
     for k,v in list(b.arguments.items()):
         if v is None and inspect.signature(funcion).parameters[k].default is None: continue
-        if k.endswith('_id'): b.arguments[k]=identificador(v,k)
+        if k=='solicitud_id':
+            if not isinstance(v,str) or not re.fullmatch(r'[a-f0-9]{32}',v):raise ErrorValidacion('Comprobante de guardado inválido.')
+        elif k.endswith('_id'): b.arguments[k]=identificador(v,k)
         elif k in ('nombre','cliente','proyecto','partida','concepto','unidad','categoria','codigo','descripcion','direccion_cliente','consideraciones','texto'):
             b.arguments[k]=texto(v,k,{'descripcion':1000,'consideraciones':2000,'direccion_cliente':250,'unidad':50,'categoria':100,'codigo':80}.get(k,150),k in ('descripcion','consideraciones','direccion_cliente','texto','codigo'),k in ('descripcion','consideraciones'))
         elif k in ('rut_cliente','correo_cliente','telefono_cliente'): b.arguments[k]=contacto(k,v)
-        elif k in ('cantidad','monto','precio_unitario','gastos_generales','utilidad'):
+        elif k=='monto':
+            b.arguments[k]=importe(v,k,funcion.__name__ in ('agregar_gasto','actualizar_gasto'))
+        elif k in ('cantidad','precio_unitario','gastos_generales','utilidad'):
             b.arguments[k]=numero(v,k,k=='cantidad' or (k=='monto' and funcion.__name__ in ('agregar_gasto','actualizar_gasto')),1000 if k in ('gastos_generales','utilidad') else 10**9 if k=='cantidad' else 10**12)
         elif k=='precio_unitario_esperado':
             b.arguments[k]=numero(v,k,maximo=10**24)
@@ -107,14 +175,12 @@ def argumentos(funcion,args,kwargs):
             n=numero(v,k,True,3650)
             if not n.is_integer(): raise ErrorValidacion('Vigencia: ingrese días enteros.')
             b.arguments[k]=int(n)
+        elif k=='confirmar_vencida':
+            if type(v) is not bool:raise ErrorValidacion('Confirmación de vigencia inválida.')
         elif k=='nuevo_estado':
             if not isinstance(v,str) or v not in ('Emitido','Aprobado','No aplica'):
                 raise ErrorValidacion('Estado de cotización inválido.')
         elif k=='fecha':
-            v=texto(v,k,10)
-            try: f=datetime.strptime(v,'%d-%m-%Y')
-            except ValueError: raise ErrorValidacion('Fecha inválida: use DD-MM-AAAA.') from None
-            if f.year<2000: raise ErrorValidacion('Fecha anterior al año 2000.')
-            b.arguments[k]=f.strftime('%d-%m-%Y')
+            b.arguments[k]=fecha_gasto(v)
         elif k=='datos': b.arguments[k]=proyecto(v)
     return b.args,b.kwargs

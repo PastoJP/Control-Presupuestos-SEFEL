@@ -1,0 +1,5 @@
+SEFEL 3.1.6 — INICIO GRÁFICO Y RETORNO AL MENÚ
+Lea LEEME_PRIMERO.txt. Abra SEFEL.exe tras instalar.
+Incluye Instalar.bat y los tres ejecutables previos sin recompilar.
+No contiene bases reales ni claves privadas. Binarios sin firma comercial.
+La ejecución visual en Windows queda pendiente.

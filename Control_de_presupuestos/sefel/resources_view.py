@@ -69,8 +69,9 @@ class ResourcesView:
             "Herramienta"
         )
 
-        self.limpiar()
-        self.crear_interfaz()
+        from .transicion import preparar_pantalla
+        with preparar_pantalla(self):
+            self.crear_interfaz()
         from .sincronizacion import iniciar
         iniciar(self, lambda: self.cargar_recursos())
 
@@ -92,7 +93,7 @@ class ResourcesView:
 
         # Creamos el contenedor (cuerpo).
         cuerpo = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_FONDO
         )
 
@@ -111,7 +112,7 @@ class ResourcesView:
         # Se mantiene el diseño de las pantallas existentes.
 
         barra = tk.Frame(
-            self.ventana,
+            self.contenedor,
             bg=COLOR_PRINCIPAL,
             height=55
         )
@@ -140,106 +141,9 @@ class ResourcesView:
     # ==================================================
 
     def crear_menu(self, cuerpo):
-
-        # El menú permite desplazarse entre los módulos
-        # sin cerrar la sesión del usuario.
-
-        menu = tk.Frame(
-            cuerpo,
-            bg=COLOR_BLANCO,
-            width=170
-        )
-
-        menu.pack(side="left", fill="y")
-        menu.pack_propagate(False)
-
-        tk.Label(
-            menu,
-            text="MENÚ PRINCIPAL",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8, "bold")
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(20, 10)
-        )
-
-        # Cada opción contiene el nombre del módulo
-        # y la función encargada de abrir su pantalla.
-
-        opciones = [
-            ("Obras", self.ir_obras),
-            ("Recursos", None),
-            ("Partidas", self.ir_partidas),
-            ("APU", self.ir_apu),
-            ("Presupuestos", self.ir_presupuestos),
-            ("Gastos", self.ir_gastos),
-            ("Comparar costos", self.ir_comparacion),
-            ("Reportes", self.ir_reportes)
-        ]
-
-        for texto, comando in opciones:
-
-            # Resalta Recursos porque corresponde
-            # al módulo que se encuentra abierto.
-
-            seleccionado = texto == "Recursos"
-
-            tk.Button(
-                menu,
-                text=texto,
-                command=comando,
-                bg=COLOR_SELECCION if seleccionado else COLOR_BLANCO,
-                fg=COLOR_TEXTO,
-                activebackground=COLOR_SELECCION,
-                relief="flat",
-                anchor="w",
-                padx=20,
-                pady=8,
-                font=FUENTE_NORMAL_NEGRITA if seleccionado else FUENTE_NORMAL
-            ).pack(fill="x")
-
-        # El espacio expandible mantiene los datos
-        # del usuario en la parte inferior del menú.
-
-        tk.Frame(
-            menu,
-            bg=COLOR_BLANCO
-        ).pack(fill="both", expand=True)
-
-        tk.Frame(
-            menu,
-            bg=COLOR_LINEA,
-            height=1
-        ).pack(fill="x", padx=15)
-
-        tk.Label(
-            menu,
-            text=f"Usuario: {self.usuario}",
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO_SECUNDARIO,
-            font=("Arial", 8)
-        ).pack(
-            anchor="w",
-            padx=20,
-            pady=(10, 5)
-        )
-
-        tk.Button(
-            menu,
-            text="Cerrar sesión",
-            command=self.cerrar_sesion,
-            bg=COLOR_BLANCO,
-            fg=COLOR_TEXTO,
-            relief="flat",
-            font=("Arial", 8, "bold"),
-            cursor="hand2"
-        ).pack(
-            anchor="w",
-            padx=15,
-            pady=(0, 20)
-        )
+        """Construye la navegación común y resalta Recursos."""
+        from .navegacion import crear_menu_lateral
+        crear_menu_lateral(cuerpo, self, "Recursos")
 
     # ==================================================
     # CONTENIDO PRINCIPAL
@@ -362,6 +266,7 @@ class ResourcesView:
         self.filtro_estado.set(FILTROS.get("recursos_estado","Todos los estados"))
         self.filtro_estado.pack(anchor="w",pady=(0,5))
         self.filtro_estado.bind("<<ComboboxSelected>>", self.filtrar_recursos)
+        ttk.Button(panel,text="Limpiar filtros",command=lambda:(self.entrada_busqueda.delete(0,tk.END),self.filtro_estado.set("Todos los estados"),self.cargar_recursos())).pack(anchor="w",pady=(0,5))
 
     # Filtramos recursos.
     def filtrar_recursos(self, event=None):
@@ -757,14 +662,14 @@ class ResourcesView:
             campos["nombre"].insert(0, recurso[2])
             campos["categoria"].set(recurso[3])
             campos["unidad"].insert(0, recurso[4])
-            campos["precio"].insert(0, str(recurso[5]))
+            campos["precio"].insert(0, str(recurso[5]).replace(".",","))
 
         else:
             campos["categoria"].current(0)
 
         tk.Label(
             formulario,
-            text="Puede escribir una categoría nueva. Precio sin separadores de miles.",
+            text="Puede escribir una categoría nueva. Precio en CLP: 1.500,25 o 1500,25.",
             bg=COLOR_BLANCO,
             fg=COLOR_TEXTO_SECUNDARIO,
             font=("Arial", 9)
@@ -871,6 +776,15 @@ class ResourcesView:
                 # actualizamos sus datos mediante su ID.
                 # De lo contrario, registramos uno nuevo.
 
+                from .interfaz_profesional import advertir_similar
+                if not advertir_similar(formulario,nombre,obtener_recursos(),2,
+                        excluir=recurso[0] if recurso else None,etiqueta="recurso"):
+                    return
+                if precio==0 and not messagebox.askyesno("Precio cero","¿Registrar un recurso sin costo?",parent=formulario):return
+                if recurso and precio!=recurso[5] and not messagebox.askyesno("Modificar precio",
+                        "El cambio afecta los APU vigentes, no los presupuestos históricos. ¿Continuar?",parent=formulario):return
+                if recurso and (nombre,categoria,unidad,precio)==(recurso[2],recurso[3],recurso[4],recurso[5]):
+                    messagebox.showinfo("Recurso","No hay cambios para guardar.",parent=formulario);return
                 if recurso:
 
                     resultado = actualizar_recurso(

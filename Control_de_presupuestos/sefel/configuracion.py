@@ -6,7 +6,7 @@ from pathlib import Path
 HOST=os.environ.get("SEFEL_HOST","127.0.0.1")
 TLS=os.environ.get("SEFEL_TLS","0")=="1"  # Abrir_SEFEL configura HTTPS por defecto.
 INTERVALO=2000
-VERSION="3.1.2"
+VERSION="3.1.6"
 CERTIFICADO=Path(os.environ.get("SEFEL_CERTIFICADO") or
                  Path(__file__).resolve().parent.parent/"certificado_SEFEL.pem")
 

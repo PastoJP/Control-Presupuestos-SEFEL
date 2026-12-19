@@ -10,10 +10,14 @@ from .configuracion import INTERVALO
 
 
 def iniciar(vista, actualizar):
+    """Configura la revisión periódica de conexión y cambios para la vista activa."""
     from .interfaz_profesional import configurar_vista, indicar, hay_modal, hijos_python
     ventana = vista.ventana
     configurar_vista(vista)
-    ancla = hijos_python(ventana)[0]
+    # Cada vista dispone de una vida útil independiente del menú superior.
+    ancla = getattr(vista, "contenedor", None)
+    if ancla is None:
+        ancla = hijos_python(ventana)[0]
     cola = queue.Queue()
     anterior = None
     activo = False
@@ -26,6 +30,7 @@ def iniciar(vista, actualizar):
     token = api.TOKEN
 
     def consultar():
+        """Consulta la revisión del servidor en otro hilo y entrega el resultado mediante una cola."""
         try:
             revision = api.solicitud(8002, "revision", {"actividad":api.actividad_pendiente()}, token=token)["resultado"]
             cola.put(("ok", revision))
@@ -35,6 +40,7 @@ def iniciar(vista, actualizar):
             cola.put(("error", None))
 
     def cancelar(event=None):
+        """Cancela el temporizador de una vista que se destruye y evita que vuelva a actualizarse."""
         nonlocal detenido, temporizador
         if event is not None and event.widget != ancla:
             return
@@ -47,6 +53,7 @@ def iniciar(vista, actualizar):
             temporizador = None
 
     def ciclo():
+        """Procesa las respuestas en el hilo gráfico, respeta formularios abiertos y reintenta consultas fallidas."""
         nonlocal anterior, activo, reconectar, temporizador
         temporizador = None
         if detenido or not ancla.winfo_exists() or api.TOKEN != token:

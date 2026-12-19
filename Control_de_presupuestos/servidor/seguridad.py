@@ -87,6 +87,7 @@ def preparar():
 
 
 def limpiar(c, ahora):
+    """Retira sesiones, desafíos e intentos vencidos y limita la retención de eventos."""
     c.execute("DELETE FROM sesiones_api WHERE vence<=? OR actividad<=? OR creada<=?",
               (ahora, ahora-DURACION_INACTIVIDAD, ahora-DURACION_ABSOLUTA))
     c.execute("DELETE FROM intentos_api WHERE vence<=?", (ahora,))
@@ -96,20 +97,24 @@ def limpiar(c, ahora):
 
 
 def huella(token):
+    """Genera el resumen del token; en la base no se almacena su valor de acceso en texto claro."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
 def token_valido(token):
+    """Comprueba tipo, longitud y caracteres antes de consultar un token."""
     return isinstance(token,str) and 32 <= len(token) <= 128 and token.isascii()
 
 
 def auditar(c, usuario, evento, origen="local"):
     # En intentos sin autenticación no se almacena texto ingresado por el atacante.
+    """Registra fecha, usuario, operación y origen sin guardar contraseñas ni cuerpos de datos."""
     c.execute("INSERT INTO eventos_seguridad(fecha,usuario,evento,origen) VALUES (?,?,?,?)",
               (time.time(), usuario, evento, origen[:100]))
 
 
 def evento(usuario, accion, origen="local"):
+    """Abre una conexión propia para registrar un evento de auditoría."""
     with db.obtener_conexion() as c:
         auditar(c, usuario, accion, origen)
 
@@ -129,6 +134,7 @@ def respuesta_intentos(intentos, segundos=0):
 
 
 def contadores(c, usuario, origen, ahora):
+    """Consulta los límites persistentes de intentos por cuenta y origen."""
     claves = ("cuenta:" + usuario.casefold(), "origen:" + origen)
     filas = [c.execute("SELECT intentos,vence FROM intentos_api WHERE usuario=?", (k,)).fetchone()
              for k in claves]
@@ -137,6 +143,7 @@ def contadores(c, usuario, origen, ahora):
 
 
 def fallo(c, claves, filas, origen):
+    """Actualiza los contadores y devuelve el inicio de sesión rechazado o bloqueado."""
     ahora = time.time()
     intentos = 0
     for k,f in zip(claves,filas):
@@ -151,6 +158,7 @@ def fallo(c, claves, filas, origen):
 
 
 def validar_clave(clave, usuario=""):
+    """Comprueba requisitos para claves nuevas sin imponer cambios periódicos a cuentas existentes."""
     if (not isinstance(clave,str) or not 15<=len(clave)<=128 or not clave.strip()
             or not clave.isprintable() or clave.casefold()==usuario.casefold()
             or len(set(clave))<4 or re.search(r"[\ud800-\udfff]",clave)):
@@ -162,10 +170,12 @@ def validar_clave(clave, usuario=""):
 
 
 def datos_usuario(c, usuario):
+    """Consulta la información necesaria para verificar el acceso de una cuenta."""
     return c.execute("""SELECT usuario,password_hash,salt,rol,activo,debe_cambiar,solo_local FROM usuarios WHERE usuario=?""",(usuario,)).fetchone()
 
 
 def es_local(origen):
+    """Distingue una conexión de la propia máquina de un acceso remoto."""
     try:
         return ipaddress.ip_address(origen).is_loopback
     except ValueError:
@@ -173,6 +183,7 @@ def es_local(origen):
 
 
 def finalizar(c, fila, origen, ahora, claves):
+    """Borra intentos superados, crea un token aleatorio, registra su resumen y devuelve el rol."""
     usuario,_,_,rol,*_ = fila
     c.executemany("DELETE FROM intentos_api WHERE usuario=?", [(k,) for k in claves])
     c.execute("DELETE FROM desafios_api WHERE usuario=?", (usuario,))
@@ -214,6 +225,7 @@ def completar_acceso(ticket, datos, origen):
 
 
 def cancelar_acceso(ticket, origen):
+    """Invalida un desafío heredado si el token y origen coinciden."""
     if token_valido(ticket):
         with db.obtener_conexion() as c:
             c.execute("DELETE FROM desafios_api WHERE token=? AND origen=?",(huella(ticket),origen))
@@ -240,11 +252,13 @@ def identidad_actual(token, actividad=True):
 
 
 def identidad(token, actividad=True):
+    """Devuelve el rol de una sesión todavía válida o ninguno."""
     fila=identidad_actual(token,actividad)
     return fila[1] if fila else None
 
 
 def salir(token):
+    """Revoca la sesión del token y registra el cierre cuando corresponde."""
     if token_valido(token):
         with db.obtener_conexion() as c:
             fila=c.execute("SELECT usuario FROM sesiones_api WHERE token=?",(huella(token),)).fetchone()
@@ -255,12 +269,14 @@ def salir(token):
 
 def exigir_admin(c, actor):
     # Defensa adicional a la autorización de la API, incluso en pruebas directas.
+    """Comprueba el rol real en la base antes de autorizar tareas administrativas."""
     fila=datos_usuario(c,actor)
     if not fila or fila[3]!="administrador" or not fila[4]:
         raise ErrorValidacion("Se requieren permisos de Administración.")
 
 
 def listar_usuarios(actor):
+    """Entrega información administrativa de cuentas sin entregar contraseñas ni hashes."""
     with db.obtener_conexion() as c:
         exigir_admin(c,actor)
         return c.execute("""SELECT usuario,rol,activo,debe_cambiar
@@ -268,6 +284,7 @@ def listar_usuarios(actor):
 
 
 def crear_cuenta(actor, usuario, clave, rol):
+    """Valida la nueva cuenta y almacena el hash de la contraseña con su rol."""
     if not isinstance(usuario,str) or not re.fullmatch(r"[a-zA-Z0-9_.-]{3,40}",usuario):
         raise ErrorValidacion("Usuario: 3 a 40 caracteres; letras, números, punto, guion o guion bajo.")
     usuario=usuario.lower()
@@ -287,6 +304,7 @@ def crear_cuenta(actor, usuario, clave, rol):
 
 
 def cambiar_estado_cuenta(actor, usuario, activo):
+    """Actualiza disponibilidad de una cuenta y revoca sesiones cuando corresponde."""
     if type(activo) is not bool or not isinstance(usuario,str):
         raise ErrorValidacion("Estado de cuenta inválido.")
     with db.obtener_conexion() as c:
@@ -304,6 +322,7 @@ def cambiar_estado_cuenta(actor, usuario, activo):
 
 
 def asignar_clave_temporal(actor, usuario, clave):
+    """Permite que un administrador restablezca una clave, sin forzar una rotación al entrar."""
     if not isinstance(usuario,str) or actor==usuario:
         raise ErrorValidacion("Use la opción de cambiar su propia contraseña.")
     validar_clave(clave,usuario)
@@ -321,6 +340,7 @@ def asignar_clave_temporal(actor, usuario, clave):
 
 
 def cambiar_mi_clave(actor, anterior, nueva):
+    """Verifica la contraseña actual y aplica un cambio voluntario de forma segura."""
     validar_clave(nueva,actor)
     if not isinstance(anterior,str) or len(anterior)>1024:
         raise ErrorValidacion("Contraseña actual incorrecta.")
@@ -340,6 +360,7 @@ def cambiar_mi_clave(actor, anterior, nueva):
 
 
 def listar_eventos(actor):
+    """Devuelve los eventos de auditoría a un administrador autorizado."""
     with db.obtener_conexion() as c:
         exigir_admin(c,actor)
         return c.execute("SELECT fecha,usuario,evento,origen FROM eventos_seguridad ORDER BY id DESC LIMIT 200").fetchall()

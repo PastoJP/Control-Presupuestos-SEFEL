@@ -521,3 +521,7 @@ Las capturas y evidencias detalladas se mantienen en el documento Word utilizado
 
 **Estado general:**  
 Pruebas principales ejecutadas y correcciones verificadas.
+
+## Regresión SEFEL 3.1.4 — navegación
+
+Consultar Integracion_final/11_navegacion_314.md, casos NAV-01 a NAV-07, y resultado_314.txt. Las siete pruebas automatizadas pasaron; el recorrido interactivo en Windows se registra separadamente.

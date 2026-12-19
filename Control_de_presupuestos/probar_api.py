@@ -63,6 +63,20 @@ class API(BaseTemporal):
         self.assertGreater(r.json()["resultado"],0)
         self.assertEqual(self.post("gestion","revision",{},token).status_code,200)
 
+    def test_reintento_con_comprobante_http(self):
+        token=self.iniciar()
+        solicitud={"args":["Obra HTTP comprobante",""],"kwargs":{"solicitud_id":"a"*32}}
+        a=self.post("gestion","agregar_obra",solicitud,token)
+        b=self.post("gestion","agregar_obra",solicitud,token)
+        self.assertEqual(a.status_code,200,a.content)
+        self.assertEqual(a.json(),b.json())
+        self.assertEqual(self.post("gestion","agregar_obra",{"args":["Otra obra",""],"kwargs":{"solicitud_id":"a"*32}},token).status_code,400)
+        self.assertEqual(self.post("gestion","agregar_obra",{"args":["Obra",""],"kwargs":{"solicitud_id":"invalido"}},token).status_code,400)
+        from sefel import database as db
+        with db.obtener_conexion() as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM obras WHERE nombre=?",("Obra HTTP comprobante",)).fetchone()[0],1)
+            self.assertTrue(c.execute("SELECT 1 FROM eventos_seguridad WHERE usuario=? AND evento=?",("prueba","Operación: agregar_obra")).fetchone())
+
     def test_gerencia_solo_lectura(self):
         from sefel import database as db
         db.crear_usuario("prueba_gerencia","Clave temporal gerencia","gerencia")

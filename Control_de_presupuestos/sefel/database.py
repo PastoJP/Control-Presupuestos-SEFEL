@@ -566,25 +566,17 @@ def crear_base_datos():
 
 # OBRAS
 
-def agregar_obra(nombre, descripcion):
-    conexion = obtener_conexion()
-    try:
-        cursor = conexion.cursor()
-
-        # Insertamos los datos en la base de datos.
-        cursor.execute(
-            """
-            INSERT INTO obras (nombre, descripcion)
-            VALUES (?, ?)
-            """,
-            (nombre, descripcion)
-        )
-
-        identificador = cursor.lastrowid
-        conexion.commit()
-    finally:
-        conexion.close()
-    return identificador
+def agregar_obra(nombre, descripcion, solicitud_id=None):
+    from .validaciones import texto
+    from .idempotencia import recuperar, registrar
+    nombre=texto(nombre,"Obra");descripcion=texto(descripcion,"Descripción",1000,True,True)
+    with obtener_conexion() as c:
+        c.execute("BEGIN IMMEDIATE")
+        datos=[nombre,descripcion]
+        previo=recuperar(c,solicitud_id,"agregar_obra",datos)
+        if previo is not None:return previo
+        resultado=c.execute("INSERT INTO obras(nombre,descripcion) VALUES (?,?)",(nombre,descripcion)).lastrowid
+        return registrar(c,solicitud_id,"agregar_obra",datos,resultado)
 
 
 # Obtenemos obras.
@@ -686,38 +678,27 @@ def obtener_total_presupuesto_obra(obra_id):
 
 # GASTOS
 
-def agregar_gasto(obra_id, partida, concepto, monto, fecha):
-    from .validaciones import numero
-    monto = numero(monto, "Monto", positivo=True)
-    conexion = obtener_conexion()
-    try:
-        cursor = conexion.cursor()
+def agregar_gasto(obra_id, partida, concepto, monto, fecha, partida_id=None, solicitud_id=None):
+    """Relaciona el gasto con el ID de la partida presupuestada, si existe."""
+    from .validaciones import importe, texto, fecha_gasto
+    from .relaciones_gastos import resolver
+    from .idempotencia import recuperar, registrar
+    monto=importe(monto,"Monto",True);fecha=fecha_gasto(fecha)
+    partida=texto(partida,"Partida");concepto=texto(concepto,"Concepto")
+    with obtener_conexion() as c:
+        c.execute("BEGIN IMMEDIATE")
+        datos=[obra_id,partida,concepto,monto,fecha,partida_id]
+        anterior=recuperar(c,solicitud_id,"agregar_gasto",datos)
+        if anterior is not None:return anterior
+        nombre,pid=resolver(c,obra_id,partida,partida_id)
+        resultado=c.execute("INSERT INTO gastos(obra_id,partida,concepto,monto,fecha,partida_id) VALUES (?,?,?,?,?,?)",
+                         (obra_id,nombre,concepto,monto,fecha,pid)).lastrowid
+        return registrar(c,solicitud_id,"agregar_gasto",datos,resultado)
 
-        # Insertamos los datos en la base de datos.
-        cursor.execute(
-            """
-            INSERT INTO gastos (
-                obra_id,
-                partida,
-                concepto,
-                monto,
-                fecha
-            )
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                obra_id,
-                partida,
-                concepto,
-                monto,
-                fecha
-            )
-        )
 
-        # Confirmamos los cambios de la transacción.
-        conexion.commit()
-    finally:
-        conexion.close()
+def obtener_partidas_obra(obra_id):
+    from .relaciones_gastos import opciones
+    with obtener_conexion() as c:return opciones(c,obra_id)
 
 
 # Obtenemos gastos.
@@ -736,7 +717,7 @@ def obtener_gastos():
                 gastos.concepto,
                 gastos.monto,
                 gastos.fecha,
-                gastos.obra_id
+                gastos.obra_id, gastos.partida_id, gastos.revision_gasto
             FROM gastos
             INNER JOIN obras
                 ON gastos.obra_id = obras.id
@@ -820,108 +801,25 @@ def obtener_resumen_costos():
 
 # Obtenemos resumen partidas obra.
 def obtener_resumen_partidas_obra(obra_id):
-    conexion = obtener_conexion()
-    try:
-        cursor = conexion.cursor()
-
-        # Consultamos los registros requeridos.
-        cursor.execute(
-            """
-            SELECT
-                partidas.partida,
-
-                COALESCE(
-                    (
-                        SELECT SUM(p.monto)
-                        FROM presupuestos p
-                        WHERE p.obra_id = ?
-                        AND p.partida = partidas.partida
-                    ),
-                    0
-                ) AS presupuesto,
-
-                COALESCE(
-                    (
-                        SELECT SUM(g.monto)
-                        FROM gastos g
-                        WHERE g.obra_id = ?
-                        AND g.partida = partidas.partida
-                    ),
-                    0
-                ) AS gastos
-
-            FROM (
-                SELECT partida
-                FROM presupuestos
-                WHERE obra_id = ?
-
-                UNION
-
-                SELECT partida
-                FROM gastos
-                WHERE obra_id = ?
-            ) AS partidas
-
-            ORDER BY partidas.partida
-            """,
-            (
-                obra_id,
-                obra_id,
-                obra_id,
-                obra_id
-            )
-        )
-
-        # Recuperamos el resultado de la consulta.
-        datos = cursor.fetchall()
-
-    finally:
-        conexion.close()
-    return datos
+    from .relaciones_gastos import comparar
+    with obtener_conexion() as c:return comparar(c,obra_id)
 
 # Actualizamos gasto.
-def actualizar_gasto(
-    gasto_id,
-    obra_id,
-    partida,
-    concepto,
-    monto,
-    fecha
-):
-    from .validaciones import numero
-    monto = numero(monto, "Monto", positivo=True)
-    conexion = obtener_conexion()
-    try:
-        cursor = conexion.cursor()
-
-        # Actualizamos los registros correspondientes.
-        cursor.execute(
-            """
-            UPDATE gastos
-            SET
-                obra_id = ?,
-                partida = ?,
-                concepto = ?,
-                monto = ?,
-                fecha = ?
-            WHERE id = ?
-            """,
-            (
-                obra_id,
-                partida,
-                concepto,
-                monto,
-                fecha,
-                gasto_id
-            )
-        )
-
-        # Confirmamos los cambios de la transacción.
-        conexion.commit()
-        # No informar un guardado si ya no existe el registro.
-        return cursor.rowcount == 1
-    finally:
-        conexion.close()
+def actualizar_gasto(gasto_id,obra_id,partida,concepto,monto,fecha,partida_id=None,revision_esperada=None):
+    from .validaciones import importe, texto, fecha_gasto, ErrorValidacion
+    from .relaciones_gastos import resolver
+    monto=importe(monto,"Monto",True);fecha=fecha_gasto(fecha)
+    partida=texto(partida,"Partida");concepto=texto(concepto,"Concepto")
+    with obtener_conexion() as c:
+        c.execute("BEGIN IMMEDIATE")
+        actual=c.execute("SELECT revision_gasto FROM gastos WHERE id=?",(gasto_id,)).fetchone()
+        if not actual:return False
+        if revision_esperada is not None and (type(revision_esperada) is not int or revision_esperada!=actual[0]):
+            raise ErrorValidacion("El gasto cambió en otro equipo. Recargue antes de guardar.")
+        nombre,pid=resolver(c,obra_id,partida,partida_id)
+        c.execute("UPDATE gastos SET obra_id=?,partida=?,concepto=?,monto=?,fecha=?,partida_id=?,revision_gasto=revision_gasto+1 WHERE id=?",
+                  (obra_id,nombre,concepto,monto,fecha,pid,gasto_id))
+        return True
 
 
 # ==========================================================
@@ -952,7 +850,7 @@ def agregar_recurso(codigo, nombre, categoria, unidad, precio_unitario):
     # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         cursor.execute("BEGIN IMMEDIATE")
-        siguiente = cursor.execute("SELECT COALESCE(MAX(id),0)+1 FROM recursos").fetchone()[0]
+        siguiente = cursor.execute("SELECT MAX(COALESCE((SELECT seq FROM sqlite_sequence WHERE name='recursos'),0),COALESCE(MAX(id),0))+1 FROM recursos").fetchone()[0]
         codigo = f"REC-{siguiente:06d}"
         while cursor.execute("SELECT 1 FROM recursos WHERE codigo=?", (codigo,)).fetchone():
             siguiente += 1
@@ -1180,7 +1078,7 @@ def agregar_partida(codigo, nombre, descripcion, unidad):
     # Controlamos las excepciones que puedan producirse durante la operación.
     try:
         cursor.execute("BEGIN IMMEDIATE")
-        siguiente = cursor.execute("SELECT COALESCE(MAX(id),0)+1 FROM partidas").fetchone()[0]
+        siguiente = cursor.execute("SELECT MAX(COALESCE((SELECT seq FROM sqlite_sequence WHERE name='partidas'),0),COALESCE(MAX(id),0))+1 FROM partidas").fetchone()[0]
         codigo = f"PAR-{siguiente:06d}"
         while cursor.execute("SELECT 1 FROM partidas WHERE codigo=?", (codigo,)).fetchone():
             siguiente += 1
@@ -2010,6 +1908,8 @@ def agregar_presupuesto_apu(obra_id, partida_id, cantidad, precio_unitario_esper
         # de la partida presupuestada.
 
         monto = cantidad * precio_unitario
+        from .validaciones import resultado_monetario
+        resultado_monetario(monto,"Monto presupuestado")
 
         # Comprueba que el resultado de la multiplicación
         # sea válido y no produzca un valor infinito.

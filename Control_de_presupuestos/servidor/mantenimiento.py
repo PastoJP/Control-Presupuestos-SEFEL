@@ -37,6 +37,7 @@ def preparar_mantenimiento():
 
 
 def revision():
+    """Devuelve el indicador de revisión para que los clientes detecten cambios."""
     with db.obtener_conexion() as c:
         # Si se restaurase una copia histórica, los tokens restaurados se
         # invalidan. El nuevo cliente leerá la revisión inicial.
@@ -44,18 +45,21 @@ def revision():
 
 
 def consultar_estado(actor):
+    """Comprueba permisos y consulta el estado de programación y último respaldo."""
     with db.obtener_conexion() as c:
         seguridad.exigir_admin(c,actor)
         return _estado(c)
 
 
 def _estado(c):
+    """Recupera la configuración de mantenimiento usando una conexión abierta."""
     habilitado,intervalo,ultimo,nombre,error=c.execute(
         "SELECT habilitado,intervalo,ultimo,nombre,error FROM config_respaldos WHERE id=1").fetchone()
     return dict(habilitado=bool(habilitado),intervalo=intervalo,ultimo=ultimo,nombre=nombre,error=error)
 
 
 def configurar(actor,habilitado,intervalo):
+    """Valida y actualiza el intervalo y habilitación de respaldos programados."""
     if type(habilitado) is not bool or type(intervalo) is not int or not 1<=intervalo<=168:
         raise ErrorValidacion("El intervalo debe ser un número entero entre 1 y 168 horas.")
     with db.obtener_conexion() as c:
@@ -66,6 +70,7 @@ def configurar(actor,habilitado,intervalo):
 
 
 def ejecutar(actor=None):
+    """Genera un respaldo protegido y registra su resultado para informar al administrador."""
     if actor:
         with db.obtener_conexion() as c:
             seguridad.exigir_admin(c,actor)

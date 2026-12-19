@@ -37,6 +37,7 @@ GESTION = [
     "agregar_presupuesto",
     "agregar_presupuesto_apu",
     "obtener_gastos",
+    "obtener_partidas_obra",
     "obtener_obras",
     "obtener_panel_inicio",
     "obtener_presupuestos",

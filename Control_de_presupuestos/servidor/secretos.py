@@ -2,28 +2,63 @@
 from pathlib import Path
 import os
 import secrets
-import subprocess
-import csv
+import stat
 
 from sefel import database as db
 from sefel.bloqueo_archivos import bloquear
 
 
+def _comprobar_directorio(ruta):
+    """No se aceptan enlaces o puntos de reanálisis como carpeta de secretos."""
+    datos = ruta.lstat()
+    if (not stat.S_ISDIR(datos.st_mode) or stat.S_ISLNK(datos.st_mode)
+            or getattr(datos, "st_file_attributes", 0) & 0x400):
+        raise RuntimeError("La carpeta privada debe ser un directorio local normal.")
+
+
+def _preparar_windows(ruta):
+    """Una carpeta solo se utiliza si se comprueban sus permisos efectivos.
+
+    Si una instalación previa quedó incompleta, el directorio existente no se
+    considera seguro por el simple hecho de existir. No se cambia ni elimina
+    una carpeta existente que pudiera contener claves o respaldos.
+    """
+    from .permisos_windows import sid_usuario, configurar_acl, verificar_acl
+
+    sid = sid_usuario()
+    creada = False
+    try:
+        try:
+            ruta.mkdir(parents=True, exist_ok=False)
+            creada = True
+        except FileExistsError:
+            pass
+        _comprobar_directorio(ruta)
+        if creada:
+            configurar_acl(ruta, sid)
+        verificar_acl(ruta, sid)
+        if creada and any(ruta.iterdir()):
+            raise RuntimeError("La carpeta privada nueva contiene archivos inesperados.")
+    except Exception:
+        # No se han escrito secretos todavía. Solo se intenta retirar nuestro
+        # directorio nuevo y vacío; nunca se borran datos ni carpetas anteriores.
+        if creada:
+            try:
+                ruta.rmdir()
+            except OSError:
+                pass
+        raise
+
+
 def carpeta_privada():
-    """La ruta sigue a la base central, incluidas las copias temporales de prueba."""
+    """Resuelve la ubicación de las claves y falla si no está protegida."""
     ruta = Path(os.environ.get("SEFEL_PRIVADO") or
-                Path(db.obtener_ruta_base_datos()).parent / ".sefel-private").resolve()
-    nueva = not ruta.exists()
-    ruta.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if os.name == "nt" and nueva:
-        # ACL de la cuenta Windows que instala SEFEL y SYSTEM, sin herencia pública.
-        datos = subprocess.check_output(["whoami", "/user", "/fo", "csv", "/nh"],
-                                         text=True, encoding="oem")
-        sid = next(csv.reader(datos.splitlines()))[1]
-        subprocess.run(["icacls", str(ruta), "/inheritance:r", "/grant:r",
-                        f"*{sid}:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F"],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    elif os.name != "nt":
+                Path(db.obtener_ruta_base_datos()).parent / ".sefel-private").absolute()
+    if os.name == "nt":
+        _preparar_windows(ruta)
+    else:
+        ruta.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _comprobar_directorio(ruta)
         ruta.chmod(0o700)
     return ruta
 
