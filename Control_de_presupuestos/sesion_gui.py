@@ -17,6 +17,23 @@ from lanzador import CONFIG, direccion_local
 from procesos_gui import abrir_python, registrar_error
 
 
+class ClienteSinConexion(RuntimeError):
+    """El cliente no pudo comprobar la identidad y disponibilidad del servidor."""
+
+
+def detalle_conexion_cliente(host):
+    """Da pasos concretos sin asumir que una comprobación fallida es un fallo de red."""
+    if ipaddress.IPv4Address(host).is_loopback:
+        return ("No se pudo verificar el servidor de este computador.\n\n"
+                "Abra SEFEL Servidor y manténgalo abierto. Después, abra otro menú "
+                "SEFEL.exe y elija SEFEL Cliente. Si ya está abierto, compruebe que "
+                "corresponda a esta instalación y al certificado público seleccionado.")
+    return ("No se pudo verificar el servidor indicado.\n\n"
+            "Compruebe que SEFEL Servidor esté abierto en el otro computador, "
+            "que permita conexiones de red y que la dirección IPv4 y el certificado "
+            "público correspondan a ese servidor. Vuelva a intentar cuando esté disponible.")
+
+
 def construir_entorno(raiz, modo, host="127.0.0.1", certificado=None, red=False):
     """Prepara HTTPS con la identidad original, sin cambiar los datos ni permisos."""
     servidor = modo in ("servidor", "red")
@@ -27,6 +44,9 @@ def construir_entorno(raiz, modo, host="127.0.0.1", certificado=None, red=False)
         ip = "127.0.0.1"
     certificado = raiz / "certificado_SEFEL.pem" if servidor else Path(certificado)
     if not servidor and not certificado.is_file():
+        if ipaddress.IPv4Address(ip).is_loopback:
+            raise ValueError("Falta el certificado público seleccionado. Inicie SEFEL Servidor "
+                             "en este computador o seleccione su certificado_SEFEL.pem.")
         raise ValueError("Seleccione el certificado público entregado por el administrador.")
     env = dict(os.environ, SEFEL_DB_PATH=str(raiz / "servidor.db"),
                SEFEL_PRIVADO=str(raiz / ".sefel-private"), SEFEL_TLS="1",
@@ -115,8 +135,10 @@ def ejecutar_sesion(raiz, modo, env, informar, app_abierta, mostrar):
         if not listo and not esperar_conexion(host, cert,
                                                proceso=propio.proceso if propio else None,
                                                plazo=45 if propio else 15):
+            if modo == "cliente":
+                raise ClienteSinConexion(detalle_conexion_cliente(host))
             raise RuntimeError("No se verificaron los tres servicios. Revise servidor_inicio.log, IP, certificado y conexión.")
-        if modo == "cliente":
+        if modo == "cliente" and env.get("SEFEL_INICIO_AUTOMATICO") != "1":
             try:
                 CONFIG.parent.mkdir(parents=True, exist_ok=True)
                 CONFIG.write_text(json.dumps({"host": host, "cert": cert}), encoding="utf-8")
@@ -126,8 +148,13 @@ def ejecutar_sesion(raiz, modo, env, informar, app_abierta, mostrar):
         app = abrir_python(raiz, "app.py", env=env, registro="cliente_inicio.log")
         app_abierta()
         resultado = app.wait()
+        if env.get("SEFEL_INICIO_AUTOMATICO") == "1":
+            from configuracion_inicio import ABRIR_CONFIGURACION, ABRIR_RECUPERACION
+            if resultado in (ABRIR_CONFIGURACION, ABRIR_RECUPERACION):
+                return resultado
         if resultado:
             raise RuntimeError("SEFEL se cerró con un error. Consulte cliente_inicio.log.")
+        return 0
     finally:
         if propio is not None:
             mostrar()
@@ -138,8 +165,8 @@ def ejecutar_sesion(raiz, modo, env, informar, app_abierta, mostrar):
 def main(raiz, modo):
     ventana = tk.Tk()
     ventana.title("SEFEL | Servidor" if modo != "cliente" else "SEFEL | Cliente")
-    ventana.geometry("680x480")
-    ventana.minsize(620, 460)
+    ventana.geometry("680x550" if modo == "cliente" else "680x480")
+    ventana.minsize(620, 510 if modo == "cliente" else 460)
     ventana.configure(bg="#F4F5F7")
     tk.Label(ventana, text="SEFEL | " + ("Cliente" if modo == "cliente" else "Servidor"),
              bg="#C62828", fg="white", font=("Segoe UI", 22, "bold"), pady=18).pack(fill="x")
@@ -166,6 +193,10 @@ def main(raiz, modo):
         ttk.Label(formulario, text="Al cerrar SEFEL Servidor se desconectarán los clientes de este servidor.",
                   wraplength=560, justify="center").pack(pady=4)
     else:
+        if modo == "cliente":
+            ttk.Label(formulario, text="SEFEL Cliente requiere un servidor activo. "
+                      "Para usarlo en este equipo, mantenga abierto SEFEL Servidor.", 
+                      wraplength=550, justify="center").pack(pady=(4, 8))
         fila = ttk.Frame(formulario)
         fila.pack(pady=8)
         ttk.Entry(fila, textvariable=cert, width=40).pack(side="left")
@@ -203,6 +234,9 @@ def main(raiz, modo):
                     lambda m: cola.put(("estado", m)),
                     lambda: cola.put(("app", None)),
                     lambda: cola.put(("mostrar", None)))
+            except ClienteSinConexion as error:
+                registrar_error(error)
+                cola.put(("reintentar", str(error)))
             except Exception as error:
                 registrar_error(error)
                 # No se muestran trazas ni datos sensibles en el cuadro de aviso.
@@ -223,7 +257,8 @@ def main(raiz, modo):
 
     def configurar():
         formulario.pack(before=boton, pady=8, fill="x")
-        mensaje.set("Introduzca los datos de conexión HTTPS.")
+        mensaje.set("Introduzca los datos de conexión HTTPS." if modo != "cliente" else
+                    "No se verificó automáticamente un servidor local. Seleccione la dirección y el certificado.")
         boton.configure(state="normal")
 
     def revisar():
@@ -241,6 +276,13 @@ def main(raiz, modo):
                     ocupado = False
                     progreso.stop()
                     configurar()
+                elif tipo == "reintentar":
+                    ocupado = False
+                    progreso.stop()
+                    ventana.deiconify()
+                    configurar()
+                    mensaje.set("Conexión no verificada. Revise los datos y vuelva a conectar.")
+                    messagebox.showwarning("SEFEL | Conexión no disponible", valor, parent=ventana)
                 elif tipo in ("fin", "error"):
                     ocupado = False
                     progreso.stop()

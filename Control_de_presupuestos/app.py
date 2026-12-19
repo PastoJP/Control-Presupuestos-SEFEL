@@ -1,4 +1,5 @@
 """Punto de entrada de la aplicación de escritorio SEFEL."""
+import os
 import logging
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -50,10 +51,17 @@ def main():
 
     ventana.report_callback_exception = error
 
-    def cerrar():
+    codigo_salida = 0
+
+    def cerrar(codigo=0):
         """Comprueba si el usuario desea descartar cambios, intenta liberar su sesión y cierra la ventana."""
+        nonlocal codigo_salida
         if not confirmar_salida(ventana):
             return
+        if os.environ.get("SEFEL_MODO_EQUIPO") == "compartido" and not messagebox.askyesno(
+                "Equipo compartido", "Al cerrar esta aplicación, los demás computadores dejarán de acceder a los datos hasta que vuelva a abrir SEFEL. ¿Continuar?", parent=ventana):
+            return
+        codigo_salida = codigo
         try:
             api.logout()
         except api.ErrorAPI:
@@ -61,10 +69,23 @@ def main():
         finally:
             ventana.destroy()
 
+    if os.environ.get("SEFEL_INICIO_AUTOMATICO") == "1":
+        from configuracion_inicio import ABRIR_CONFIGURACION, ABRIR_RECUPERACION
+        def configurar():
+            if messagebox.askyesno("Configuración", "Se cerrará la sesión actual para cambiar la conexión. ¿Continuar?", parent=ventana):
+                cerrar(ABRIR_CONFIGURACION)
+        def recuperar():
+            if api.ROL != "administrador" or os.environ.get("SEFEL_MODO_EQUIPO") == "remoto":
+                return
+            if messagebox.askyesno("Recuperación", "Se cerrará la sesión y se detendrá el servidor de esta instalación. ¿Continuar?", parent=ventana):
+                cerrar(ABRIR_RECUPERACION)
+        ventana._configurar_conexion = configurar
+        ventana._recuperacion_local = recuperar if os.environ.get("SEFEL_MODO_EQUIPO") != "remoto" else None
     ventana.protocol("WM_DELETE_WINDOW", cerrar)
     LoginView(ventana)
     ventana.mainloop()
+    return codigo_salida
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

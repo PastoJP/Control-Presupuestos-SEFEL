@@ -276,7 +276,11 @@ def respaldos(ventana):
     barra=ttk.Frame(d); barra.pack()
     ttk.Button(barra,text="Guardar configuración",command=guardar).pack(side="left",padx=4)
     boton=ttk.Button(barra,text="Crear respaldo ahora",command=crear); boton.pack(side="left",padx=4)
-    ttk.Label(d,text="Para restaurar: cierre las sesiones, detenga el servidor y ejecute respaldos.py con el entorno Python de SEFEL.",wraplength=520).pack(pady=12)
+    if getattr(ventana, "_recuperacion_local", None):
+        ttk.Button(d, text="Recuperación local…", command=lambda: (d.destroy(), ventana._recuperacion_local())).pack(pady=8)
+        ttk.Label(d,text="Para restaurar, se cerrará la sesión y se detendrán los servicios locales.",wraplength=520).pack(pady=4)
+    else:
+        ttk.Label(d,text="La recuperación debe realizarse en el equipo donde se guardan los datos, con el servidor detenido.",wraplength=520).pack(pady=12)
     mostrar(manejar(d,lambda:api.auth("estado_respaldos")))
 
 def ayuda(ventana):
@@ -321,6 +325,8 @@ def configurar_vista(vista):
         admin.add_command(label="Cuentas y permisos",command=lambda:usuarios(v))
         admin.add_command(label="Registro de seguridad",command=lambda:eventos(v))
         admin.add_command(label="Respaldos",command=lambda:respaldos(v))
+        if getattr(v, "_configurar_conexion", None):
+            admin.add_command(label="Configuración de conexión", command=v._configurar_conexion)
         menu.add_cascade(label="Administración",menu=admin)
     menu.add_command(label="Ayuda",command=lambda:ayuda(v))
     menu.add_command(label="v"+VERSION, state="disabled")

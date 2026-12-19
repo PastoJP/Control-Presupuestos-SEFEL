@@ -1,0 +1,11 @@
+SEFEL 3.1.6 PORTÁTIL PARA WINDOWS 64 BITS
+Extraiga TODO el ZIP en una carpeta propia y permanente.
+Abra SEFEL.exe. No instale Python ni librerías.
+SEFEL prepara la conexión local y abre el inicio de sesión automáticamente.
+Para compartir datos con otros equipos, use Configuración de conexión en el acceso.
+Mantenga SEFEL abierto en el equipo que comparte los datos; configure IPv4 y certificado público en los otros.
+Los respaldos están en el menú Administración; recuperación local requiere detener el servidor.
+Los roles Administración y Gerencia se determinan por su cuenta.
+No mueva la carpeta de datos privados a otro equipo ni borre servidor.db.
+El servidor nuevo contiene solo datos iniciales de demostración.
+No comparte datos privados entre instalaciones.

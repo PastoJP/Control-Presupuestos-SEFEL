@@ -146,6 +146,11 @@ class LoginView:
         )
 
         mensaje_inferior.pack()
+        configurar = getattr(self.ventana, "_configurar_conexion", None)
+        if configurar:
+            tk.Button(contenido, text="Configuración de conexión", command=configurar,
+                      bg=COLOR_FONDO, fg=COLOR_TEXTO_SECUNDARIO, relief="flat",
+                      cursor="hand2", font=FUENTE_NORMAL).pack(pady=(5, 0))
 
     def crear_formulario(self, contenido):
 
